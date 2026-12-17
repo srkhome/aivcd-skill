@@ -822,18 +822,45 @@ function drawLyrics(bottomY, t) {
     else break;
   }
   if (!current) return;
+
   const color = document.getElementById('colorLyrics').value;
   ctx.save();
-  ctx.font = 'bold 46px "Noto Sans TC", "PingFang TC", sans-serif';
+  ctx.font = 'bold 68px "Noto Sans TC", "PingFang TC", sans-serif';
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-  ctx.shadowBlur = 16;
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-  ctx.strokeText(current, W / 2, bottomY);
+  ctx.textBaseline = 'middle';
+
+  // 長句自動換行（預留左右邊界與音符空間）
+  const maxW = W - 160;
+  const lines = [];
+  let line = '';
+  for (const ch of current) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = ch;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+
+  const lineH = 86;
+  const blockH = lines.length * lineH;
+  const startY = bottomY - blockH;
+
+  // 只保留銳利黑色實心粗描邊（無底條、無陰影暈開）
+  ctx.shadowBlur = 0;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#000000';
   ctx.fillStyle = color;
-  ctx.fillText(current, W / 2, bottomY);
+
+  lines.forEach((l, i) => {
+    const y = startY + lineH * i + lineH / 2;
+    ctx.strokeText(l, W / 2, y);
+    ctx.fillText(l, W / 2, y);
+  });
+
   ctx.restore();
 }
 
