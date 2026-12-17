@@ -372,7 +372,7 @@
       <textarea id="lyricsInput" placeholder="每行格式：[開始秒數] 歌詞內容&#10;例如：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;[00:15] 讓故事隨著旋律慢慢展開"></textarea>
       <div class="row" style="margin-top:8px;">
         <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 雙線邊框</label>
-        <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符</label>
+        <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符（32 顆貼邊）</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optBars" checked /> 跳動音量柱</label>
       </div>
       <div class="color-grid">
@@ -425,16 +425,29 @@ let playStartPerf = 0;
 let currentTime = 0;
 let activeVideoId = null;
 
-const notes = Array.from({ length: 14 }, (_, i) => ({
-  x: Math.random() * W,
-  y: Math.random() * H,
-  speed: 35 + Math.random() * 50,
-  size: 26 + Math.random() * 24,
-  drift: 20 + Math.random() * 35,
-  phase: Math.random() * Math.PI * 2,
-  glyph: i % 2 === 0 ? '♪' : '♫',
-  alpha: 0.25 + Math.random() * 0.4
-}));
+// 32 顆大尺寸發光音符，強制沿雙線框與影片邊界（左、右、上）分佈
+const notes = Array.from({ length: 32 }, (_, i) => {
+  const edge = i % 3; // 0: 左邊界, 1: 右邊界, 2: 上邊界
+  const baseX = edge === 0
+    ? 12 + Math.random() * 48           // 貼左邊雙線框
+    : edge === 1
+      ? W - 80 + Math.random() * 48     // 貼右邊雙線框
+      : 50 + Math.random() * (W - 100); // 上邊界
+  const baseY = edge === 2
+    ? 18 + Math.random() * 76           // 貼上邊雙線框
+    : (i / 32) * H + (Math.random() * 80 - 40);
+  return {
+    edge,
+    x: baseX,
+    y: baseY,
+    speed: edge === 2 ? 20 + Math.random() * 28 : 42 + Math.random() * 58,
+    size: 46 + Math.random() * 32,      // 大音符 (46~78px)
+    drift: 8 + Math.random() * 14,
+    phase: Math.random() * Math.PI * 2,
+    glyph: i % 2 === 0 ? '♪' : '♫',
+    alpha: 0.72 + Math.random() * 0.28
+  };
+});
 
 const naturalSort = (a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true, sensitivity: 'base' });
 
@@ -739,13 +752,28 @@ function drawNotes(t) {
   const color = document.getElementById('colorNotes').value;
   ctx.save();
   ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
   notes.forEach(n => {
-    const y = (n.y - t * n.speed) % (H + 100);
-    const drawY = y < -50 ? y + H + 100 : y;
-    const x = n.x + Math.sin(t * 1.4 + n.phase) * n.drift;
+    let x = n.x;
+    let y = n.y;
+    if (n.edge === 2) {
+      // 上邊界：沿著上方雙線框左右滑動
+      x = ((n.x + t * n.speed) % (W - 80)) + 40;
+      y = n.y + Math.sin(t * 1.8 + n.phase) * 10;
+    } else {
+      // 左右邊界：沿著左右雙線框由下往上漂浮
+      const span = H + 80;
+      y = (n.y - t * n.speed) % span;
+      if (y < -40) y += span;
+      x = n.x + Math.sin(t * 1.6 + n.phase) * n.drift;
+    }
     ctx.globalAlpha = n.alpha;
-    ctx.font = `${n.size}px serif`;
-    ctx.fillText(n.glyph, x, drawY);
+    ctx.font = `bold ${n.size}px serif`;
+    ctx.fillText(n.glyph, x, y);
   });
   ctx.restore();
 }
