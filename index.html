@@ -108,6 +108,31 @@
     gap: 8px;
     flex-wrap: wrap;
   }
+  .color-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .color-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0e0e12;
+    border: 1px solid #26262e;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .color-item input[type="color"] {
+    width: 28px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
   .cover-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -266,7 +291,7 @@
   <h1>9:16 直式 MV 自動組裝合成器</h1>
   <div class="header-actions">
     <button class="btn" id="btnDemo">載入示範效果</button>
-    <button class="btn btn-gold" id="btnRecord"><span class="status-dot" id="recDot"></span><span id="recLabel">一鍵錄製下載 MV</span></button>
+    <button class="btn btn-gold" id="btnRecord"><span class="status-dot" id="recDot"></span><span id="recLabel">一鍵錄製下載 MP4</span></button>
   </div>
 </header>
 
@@ -341,15 +366,22 @@
       <div class="hint">16:5 圖卡會固定對齊影片最下方並鋪滿寬度 100%，音量柱與動態歌詞會自動往上避開。</div>
     </div>
 
-    <!-- 4. 動態歌詞 -->
+    <!-- 4. 動態歌詞與裝飾配色 -->
     <div class="card">
-      <div class="card-title">4. 同步動態歌詞（選填）</div>
+      <div class="card-title">4. 同步動態歌詞與裝飾配色</div>
       <textarea id="lyricsInput" placeholder="每行格式：[開始秒數] 歌詞內容&#10;例如：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;[00:15] 讓故事隨著旋律慢慢展開"></textarea>
       <div class="row" style="margin-top:8px;">
-        <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 金色雙線邊框</label>
+        <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 雙線邊框</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optBars" checked /> 跳動音量柱</label>
       </div>
+      <div class="color-grid">
+        <label class="color-item"><span>邊框顏色</span><input type="color" id="colorFrame" value="#d4af37" /></label>
+        <label class="color-item"><span>音符顏色</span><input type="color" id="colorNotes" value="#f3e09c" /></label>
+        <label class="color-item"><span>音量柱顏色</span><input type="color" id="colorBars" value="#d4af37" /></label>
+        <label class="color-item"><span>歌詞顏色</span><input type="color" id="colorLyrics" value="#fff8dc" /></label>
+      </div>
+      <div class="hint" id="formatHint">輸出格式：優先錄製為 .mp4（若瀏覽器不支援則自動改用 .webm）</div>
     </div>
   </section>
 
@@ -380,7 +412,6 @@ audioEl.crossOrigin = 'anonymous';
 let audioCtx = null, analyser = null, freqData = null, mediaDest = null, audioSourceNode = null;
 let audioDuration = 0;
 
-// clips: { id, name, url, videoEl, duration, customSec }
 let clips = [];
 let lyrics = [];
 let demoMode = false;
@@ -394,7 +425,6 @@ let playStartPerf = 0;
 let currentTime = 0;
 let activeVideoId = null;
 
-// Floating music notes
 const notes = Array.from({ length: 14 }, (_, i) => ({
   x: Math.random() * W,
   y: Math.random() * H,
@@ -407,6 +437,14 @@ const notes = Array.from({ length: 14 }, (_, i) => ({
 }));
 
 const naturalSort = (a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true, sensitivity: 'base' });
+
+function hexToRgba(hex, alpha) {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 function fmtTime(sec) {
   sec = Math.max(0, sec || 0);
@@ -584,6 +622,11 @@ document.getElementById('clearCard').addEventListener('click', () => {
   drawFrame(currentTime);
 });
 
+['colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'optFrame', 'optNotes', 'optBars'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => drawFrame(currentTime));
+  document.getElementById(id).addEventListener('change', () => drawFrame(currentTime));
+});
+
 document.getElementById('videoInput').addEventListener('change', e => {
   const files = Array.from(e.target.files).sort(naturalSort);
   demoMode = false;
@@ -681,19 +724,21 @@ function drawCover(source, sw, sh) {
 }
 
 function drawGoldFrame() {
+  const color = document.getElementById('colorFrame').value;
   ctx.save();
-  ctx.strokeStyle = 'rgba(212, 175, 55, 0.85)';
+  ctx.strokeStyle = hexToRgba(color, 0.9);
   ctx.lineWidth = 4;
   ctx.strokeRect(24, 24, W - 48, H - 48);
-  ctx.strokeStyle = 'rgba(243, 224, 156, 0.55)';
+  ctx.strokeStyle = hexToRgba(color, 0.5);
   ctx.lineWidth = 1.5;
   ctx.strokeRect(36, 36, W - 72, H - 72);
   ctx.restore();
 }
 
 function drawNotes(t) {
+  const color = document.getElementById('colorNotes').value;
   ctx.save();
-  ctx.fillStyle = 'rgba(243, 224, 156, 0.7)';
+  ctx.fillStyle = color;
   notes.forEach(n => {
     const y = (n.y - t * n.speed) % (H + 100);
     const drawY = y < -50 ? y + H + 100 : y;
@@ -706,6 +751,7 @@ function drawNotes(t) {
 }
 
 function drawBars(bottomY, t) {
+  const color = document.getElementById('colorBars').value;
   const count = 28;
   const gap = 8;
   const totalW = W - 180;
@@ -721,8 +767,8 @@ function drawBars(bottomY, t) {
 
   ctx.save();
   const grad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
-  grad.addColorStop(0, '#f3e09c');
-  grad.addColorStop(1, '#d4af37');
+  grad.addColorStop(0, hexToRgba(color, 0.95));
+  grad.addColorStop(1, hexToRgba(color, 0.65));
   ctx.fillStyle = grad;
 
   for (let i = 0; i < count; i++) {
@@ -748,6 +794,7 @@ function drawLyrics(bottomY, t) {
     else break;
   }
   if (!current) return;
+  const color = document.getElementById('colorLyrics').value;
   ctx.save();
   ctx.font = 'bold 46px "Noto Sans TC", "PingFang TC", sans-serif';
   ctx.textAlign = 'center';
@@ -757,7 +804,7 @@ function drawLyrics(bottomY, t) {
   ctx.lineWidth = 6;
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
   ctx.strokeText(current, W / 2, bottomY);
-  ctx.fillStyle = '#fff8dc';
+  ctx.fillStyle = color;
   ctx.fillText(current, W / 2, bottomY);
   ctx.restore();
 }
@@ -818,7 +865,6 @@ function drawFrame(t) {
     document.getElementById('segReadout').textContent = '待機中';
   }
 
-  // Card fixed at bottom, 100% width
   let cardH = 0;
   if (cardImg) {
     cardH = W * (cardImg.naturalHeight / cardImg.naturalWidth);
@@ -827,7 +873,7 @@ function drawFrame(t) {
     cardH = W * (5 / 16);
     ctx.fillStyle = 'rgba(20, 20, 26, 0.94)';
     ctx.fillRect(0, H - cardH, W, cardH);
-    ctx.strokeStyle = 'rgba(212,175,55,0.7)';
+    ctx.strokeStyle = hexToRgba(document.getElementById('colorFrame').value, 0.7);
     ctx.lineWidth = 3;
     ctx.strokeRect(18, H - cardH + 18, W - 36, cardH - 36);
     ctx.fillStyle = '#f3e09c';
@@ -904,6 +950,19 @@ function stopAll() {
   drawFrame(0);
 }
 
+function pickRecorderFormat() {
+  const candidates = [
+    { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' },
+    { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+    { mime: 'video/webm', ext: 'webm' }
+  ];
+  for (const c of candidates) {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(c.mime)) return c;
+  }
+  return { mime: 'video/webm', ext: 'webm' };
+}
+
 function startRecording() {
   parseLyrics();
   const total = getMasterTotal();
@@ -917,18 +976,17 @@ function startRecording() {
     ensureAudioGraph();
     mediaDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   }
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-    ? 'video/webm;codecs=vp9,opus'
-    : 'video/webm';
+  const chosen = pickRecorderFormat();
+  document.getElementById('formatHint').textContent = `目前瀏覽器錄製格式：.${chosen.ext}（${chosen.mime}）`;
   recordedChunks = [];
-  mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+  mediaRecorder = new MediaRecorder(stream, { mimeType: chosen.mime, videoBitsPerSecond: 6000000 });
   mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
   mediaRecorder.onstop = () => {
-    const blob = new Blob(recordedChunks, { type: mime });
+    const blob = new Blob(recordedChunks, { type: chosen.mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `MV_9x16_${new Date().toISOString().slice(0, 10)}.webm`;
+    a.download = `MV_9x16_${new Date().toISOString().slice(0, 10)}.${chosen.ext}`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -943,7 +1001,7 @@ function finishRecording() {
   if (!isRecording) return;
   isRecording = false;
   document.getElementById('recDot').classList.remove('rec');
-  document.getElementById('recLabel').textContent = '一鍵錄製下載 MV';
+  document.getElementById('recLabel').textContent = '一鍵錄製下載 MP4';
   if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
 }
 
