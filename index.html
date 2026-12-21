@@ -51,6 +51,25 @@
     padding: 4px 10px;
     border-radius: 999px;
   }
+  .rec-limit-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #0e0e12;
+    border: 1px solid #30303a;
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
+  .rec-limit-wrap input[type="number"] {
+    width: 62px;
+    padding: 3px 4px;
+    border: none;
+    background: transparent;
+    color: var(--gold-light);
+    text-align: center;
+  }
   main {
     flex: 1;
     display: grid;
@@ -389,6 +408,11 @@
   <h1>9:16 直式 MV 自動組裝合成器</h1>
   <div class="header-actions">
     <span class="res-badge" id="resBadge">輸出畫質：自動偵測（預設 1080p）</span>
+    <label class="rec-limit-wrap" title="留空代表錄完整首；填寫秒數將於最後 1.5 秒自動淡出音量並停止">
+      <span>錄製至</span>
+      <input type="number" id="recLimitSec" min="1" step="0.5" placeholder="全曲" />
+      <span>秒</span>
+    </label>
     <button class="btn" id="btnDemo">載入示範效果</button>
     <button class="btn btn-gold" id="btnRecord"><span class="status-dot" id="recDot"></span><span id="recLabel">一鍵錄製下載 MP4</span></button>
   </div>
@@ -488,10 +512,10 @@
       <div class="hint">16:5 圖卡會固定對齊影片最下方並鋪滿寬度 100%，音量柱與動態歌詞會自動往上避開。轉場時原片音訊會同步淡入淡出。</div>
     </div>
 
-    <!-- 4. 動態歌詞、打點對詞、轉場與音量柱樣式 -->
+    <!-- 4. 動態歌詞、打點對詞、轉場與視覺效果 -->
     <div class="card">
       <div class="card-title">4. 動態歌詞、打點對詞與視覺效果</div>
-      <textarea id="lyricsInput" placeholder="直接貼上「無秒數歌詞」或「帶秒數歌詞」皆可：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;若無秒數，可使用下方「空白鍵打點對詞」快速對軸。"></textarea>
+      <textarea id="lyricsInput" placeholder="直接貼上「無秒數歌詞」或「帶秒數歌詞」皆可：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;[00:12] ← 只打時間戳不打字，可清空歌詞切回音柱"></textarea>
 
       <div class="stamp-panel">
         <div class="row" style="justify-content:space-between;">
@@ -509,9 +533,33 @@
       </div>
 
       <div class="row" style="margin-top:10px;">
-        <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 雙線邊框</label>
+        <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 邊框</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符（32 顆）</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optBars" checked /> 跳動音量柱</label>
+      </div>
+
+      <div class="row" style="margin-top:8px;">
+        <label class="clip-sec-wrap" title="有歌詞時顯示歌詞，沒有歌詞時自動顯示音量柱，兩者固定在同一個高度切換">
+          <input type="checkbox" id="optHybrid" /> 音柱／歌詞混合模式（同高度輪替切換）
+        </label>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <label class="clip-sec-wrap" title="每個字各自對應不同頻段與波浪相位，呈現波浪舞式的上下雙色切割">
+          <input type="checkbox" id="optDualColor" /> 雙色上下分割跳動（逐字波浪舞比例）
+        </label>
+      </div>
+
+      <div class="row" style="margin-top:8px;">
+        <label class="clip-sec-wrap" style="color:var(--gold-light);">邊框樣式：</label>
+        <select id="frameStyle" style="flex:1;">
+          <option value="classic">經典雙線邊框（預設）</option>
+          <option value="rounded">圓角電影畫框</option>
+          <option value="neon">發光霓虹燈框</option>
+          <option value="corners">四角取景框（L 型觀景窗）</option>
+          <option value="ornate">古典菱形角花框</option>
+          <option value="dashed">日系雜誌虛線框</option>
+          <option value="veggies">可愛蔬菜人圍繞框</option>
+        </select>
       </div>
 
       <div class="row" style="margin-top:8px;">
@@ -546,8 +594,9 @@
       <div class="color-grid">
         <label class="color-item"><span>邊框顏色</span><input type="color" id="colorFrame" value="#d4af37" /></label>
         <label class="color-item"><span>音符顏色</span><input type="color" id="colorNotes" value="#f3e09c" /></label>
-        <label class="color-item"><span>音量柱顏色</span><input type="color" id="colorBars" value="#d4af37" /></label>
-        <label class="color-item"><span>歌詞顏色</span><input type="color" id="colorLyrics" value="#fff8dc" /></label>
+        <label class="color-item"><span>音量柱上色</span><input type="color" id="colorBars" value="#d4af37" /></label>
+        <label class="color-item"><span>歌詞上色</span><input type="color" id="colorLyrics" value="#fff8dc" /></label>
+        <label class="color-item" style="grid-column: span 2;"><span>雙色分割下色（音柱＋歌詞共用）</span><input type="color" id="colorBounce2" value="#ff7eb3" /></label>
       </div>
       <div class="hint" id="formatHint">輸出格式：優先錄製為 .mp4（若瀏覽器不支援則自動改用 .webm）</div>
     </div>
@@ -604,19 +653,19 @@ let isRecording = false;
 let isSeeking = false;
 let mediaRecorder = null;
 let recordedChunks = [];
+let activeRecordLimit = null;
 
 let rafId = null;
 let playStartPerf = 0;
 let currentTime = 0;
 
-// 音柱視覺效果狀態（掉落帽 & 水花粒子）
 const BAR_COUNT = 28;
 const peakCaps = new Array(BAR_COUNT).fill(0);
 const waterDrops = [];
 
 // 空白鍵打點對詞狀態
 let stampMode = false;
-let stampLines = []; // { time: number|null, text: string }
+let stampLines = [];
 let stampIdx = 0;
 
 // 32 顆大尺寸發光音符（同時記錄「貼邊」與「全畫面隨機」兩組基準座標）
@@ -647,6 +696,26 @@ const notes = Array.from({ length: 32 }, (_, i) => {
   };
 });
 
+// 可愛蔬菜人圍繞陣容（基準座標 1080×1920）
+const VEGGIE_TYPES = ['carrot', 'broccoli', 'tomato', 'corn', 'radish', 'mushroom'];
+const veggieBorderList = (() => {
+  const items = [];
+  let idx = 0;
+  for (let x = 110; x <= 970; x += 172) {
+    items.push({ x, y: 58, rot: (Math.random() - 0.5) * 0.28, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.7, scale: 0.95 });
+  }
+  for (let y = 210; y <= 1710; y += 215) {
+    items.push({ x: 54, y, rot: 0.16 + (Math.random() - 0.5) * 0.18, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.9, scale: 0.92 });
+  }
+  for (let y = 210; y <= 1710; y += 215) {
+    items.push({ x: 1026, y, rot: -0.16 + (Math.random() - 0.5) * 0.18, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.8, scale: 0.92 });
+  }
+  for (let x = 110; x <= 970; x += 172) {
+    items.push({ x, y: 1862, rot: (Math.random() - 0.5) * 0.28, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.6, scale: 0.95 });
+  }
+  return items;
+})();
+
 function setCanvasResolution(targetW, targetH, label) {
   if (canvas.width === targetW && canvas.height === targetH) return;
   W = targetW;
@@ -674,12 +743,29 @@ function autoMatchResolutionFromClips() {
 
 const naturalSort = (a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true, sensitivity: 'base' });
 
-function hexToRgba(hex, alpha) {
+function parseHex(hex) {
   const clean = hex.replace('#', '');
-  const r = parseInt(clean.substring(0, 2), 16);
-  const g = parseInt(clean.substring(2, 4), 16);
-  const b = parseInt(clean.substring(4, 6), 16);
+  return {
+    r: parseInt(clean.substring(0, 2), 16),
+    g: parseInt(clean.substring(2, 4), 16),
+    b: parseInt(clean.substring(4, 6), 16)
+  };
+}
+
+function hexToRgba(hex, alpha) {
+  const { r, g, b } = parseHex(hex);
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// 建立銳利的上下雙色硬分割漸層（無混色模糊）
+function makeSplitGradient(topY, botY, topColor, bottomColor, beatEnergy) {
+  const split = Math.max(0.14, Math.min(0.86, 0.78 - beatEnergy * 0.62));
+  const grad = ctx.createLinearGradient(0, topY, 0, botY);
+  grad.addColorStop(0, topColor);
+  grad.addColorStop(split, topColor);
+  grad.addColorStop(split, bottomColor);
+  grad.addColorStop(1, bottomColor);
+  return grad;
 }
 
 function fmtTime(sec) {
@@ -700,6 +786,14 @@ function fmtStamp(sec) {
 
 function getVidVol() { return (parseFloat(document.getElementById('vidVol').value) || 0) / 100; }
 function getBgmVol() { return (parseFloat(document.getElementById('bgmVol').value) || 0) / 100; }
+
+function getRecordFadeFactor(t) {
+  if (!isRecording || !activeRecordLimit) return 1;
+  const remain = activeRecordLimit - t;
+  const fadeLen = Math.min(1.5, activeRecordLimit * 0.35);
+  if (remain >= fadeLen) return 1;
+  return Math.max(0, remain / fadeLen);
+}
 
 function updateModeUI() {
   const vv = parseInt(document.getElementById('vidVol').value, 10);
@@ -725,7 +819,7 @@ function updateModeUI() {
   }
 
   if (bgmGainNode && audioCtx) {
-    bgmGainNode.gain.setTargetAtTime(getBgmVol(), audioCtx.currentTime, 0.02);
+    bgmGainNode.gain.setTargetAtTime(getBgmVol() * getRecordFadeFactor(currentTime), audioCtx.currentTime, 0.02);
   }
 }
 
@@ -978,7 +1072,11 @@ document.getElementById('clearCard').addEventListener('click', () => {
   drawFrame(currentTime);
 });
 
-['colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'optFrame', 'optNotes', 'optBars', 'optCrossfade', 'fadeSec', 'barStyle', 'noteStyle'].forEach(id => {
+[
+  'colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'colorBounce2',
+  'optFrame', 'optNotes', 'optBars', 'optHybrid', 'optDualColor',
+  'optCrossfade', 'fadeSec', 'barStyle', 'noteStyle', 'frameStyle'
+].forEach(id => {
   document.getElementById(id).addEventListener('input', () => drawFrame(currentTime));
   document.getElementById(id).addEventListener('change', () => drawFrame(currentTime));
 });
@@ -1029,26 +1127,36 @@ document.getElementById('audioInput').addEventListener('change', e => {
   };
 });
 
+// 支援「空時間戳」例如 [00:12] 用於清空歌詞切回音柱
 function parseLyrics() {
   const raw = document.getElementById('lyricsInput').value.split('\n');
   const out = [];
-  const re = /^\[(\d{1,2}):(\d{2}(?:\.\d+)?)\]\s*(.+)$/;
-  const reSec = /^\[(\d+(?:\.\d+)?)\]\s*(.+)$/;
+  const re = /^\[(\d{1,2}):(\d{2}(?:\.\d+)?)\]\s*(.*)$/;
+  const reSec = /^\[(\d+(?:\.\d+)?)\]\s*(.*)$/;
   raw.forEach(line => {
     const t = line.trim();
     if (!t) return;
     let m = t.match(re);
     if (m) {
-      out.push({ time: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text: m[3] });
+      out.push({ time: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text: (m[3] || '').trim() });
       return;
     }
     m = t.match(reSec);
-    if (m) out.push({ time: parseFloat(m[1]), text: m[2] });
+    if (m) out.push({ time: parseFloat(m[1]), text: (m[2] || '').trim() });
   });
   out.sort((a, b) => a.time - b.time);
   lyrics = out;
 }
 document.getElementById('lyricsInput').addEventListener('input', parseLyrics);
+
+function getCurrentLyric(t) {
+  let current = '';
+  for (let i = 0; i < lyrics.length; i++) {
+    if (t >= lyrics[i].time) current = lyrics[i].text;
+    else break;
+  }
+  return current;
+}
 
 // === 空白鍵一鍵打點對詞 ===
 function stripTimestamp(line) {
@@ -1189,15 +1297,180 @@ function syncAndDrawSegment(seg, t, alpha, activeVideoIds, activeGains) {
   }
 }
 
-function drawGoldFrame() {
-  const color = document.getElementById('colorFrame').value;
+function drawVeggieCharacter(type, size) {
   ctx.save();
-  ctx.strokeStyle = hexToRgba(color, 0.9);
-  ctx.lineWidth = 4 * S;
-  ctx.strokeRect(24 * S, 24 * S, W - 48 * S, H - 48 * S);
-  ctx.strokeStyle = hexToRgba(color, 0.5);
-  ctx.lineWidth = 1.5 * S;
-  ctx.strokeRect(36 * S, 36 * S, W - 72 * S, H - 72 * S);
+  const r = size * 0.42;
+
+  if (type === 'carrot') {
+    ctx.fillStyle = '#4caf50';
+    ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.95, r * 0.18, r * 0.42, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -r * 1.05, r * 0.18, r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.28, -r * 0.95, r * 0.18, r * 0.42, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff8c42';
+    ctx.strokeStyle = '#6b3a1e';
+    ctx.lineWidth = 2.6 * S;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.72, -r * 0.35);
+    ctx.quadraticCurveTo(0, -r * 0.85, r * 0.72, -r * 0.35);
+    ctx.quadraticCurveTo(r * 0.58, r * 0.65, 0, r * 1.05);
+    ctx.quadraticCurveTo(-r * 0.58, r * 0.65, -r * 0.72, -r * 0.35);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+  } else if (type === 'broccoli') {
+    ctx.fillStyle = '#9ccc65';
+    ctx.strokeStyle = '#33691e';
+    ctx.lineWidth = 2.6 * S;
+    ctx.beginPath(); ctx.roundRect(-r * 0.42, r * 0.05, r * 0.84, r * 0.82, r * 0.25); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#558b2f';
+    ctx.beginPath();
+    ctx.arc(-r * 0.48, -r * 0.12, r * 0.48, 0, Math.PI * 2);
+    ctx.arc(r * 0.48, -r * 0.12, r * 0.48, 0, Math.PI * 2);
+    ctx.arc(0, -r * 0.45, r * 0.58, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  } else if (type === 'tomato') {
+    ctx.fillStyle = '#ef5350';
+    ctx.strokeStyle = '#7f1d1d';
+    ctx.lineWidth = 2.6 * S;
+    ctx.beginPath(); ctx.ellipse(0, r * 0.08, r * 0.88, r * 0.74, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#43a047';
+    ctx.beginPath(); ctx.ellipse(-r * 0.26, -r * 0.6, r * 0.3, r * 0.14, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.26, -r * 0.6, r * 0.3, r * 0.14, 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -r * 0.72, r * 0.1, r * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (type === 'corn') {
+    ctx.fillStyle = '#66bb6a';
+    ctx.beginPath(); ctx.ellipse(-r * 0.52, r * 0.42, r * 0.32, r * 0.65, -0.45, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.52, r * 0.42, r * 0.32, r * 0.65, 0.45, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    ctx.strokeStyle = '#8d6e00';
+    ctx.lineWidth = 2.6 * S;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.58, r * 0.92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (type === 'radish') {
+    ctx.fillStyle = '#4caf50';
+    ctx.beginPath(); ctx.ellipse(-r * 0.22, -r * 0.92, r * 0.18, r * 0.38, -0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(r * 0.22, -r * 0.92, r * 0.18, r * 0.38, 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff8f0';
+    ctx.strokeStyle = '#795548';
+    ctx.lineWidth = 2.6 * S;
+    ctx.beginPath(); ctx.ellipse(0, r * 0.08, r * 0.72, r * 0.85, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else {
+    ctx.fillStyle = '#fff3e0';
+    ctx.strokeStyle = '#5d4037';
+    ctx.lineWidth = 2.6 * S;
+    ctx.beginPath(); ctx.roundRect(-r * 0.36, r * 0.06, r * 0.72, r * 0.74, r * 0.22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a16b47';
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.08, r * 0.88, r * 0.62, 0, Math.PI, Math.PI * 2);
+    ctx.quadraticCurveTo(0, r * 0.18, -r * 0.88, -r * 0.08);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe8c2';
+    ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.36, r * 0.12, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r * 0.28, -r * 0.42, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const faceY = type === 'mushroom' ? r * 0.42 : (type === 'broccoli' ? r * 0.38 : r * 0.06);
+  ctx.fillStyle = '#3e2723';
+  ctx.beginPath(); ctx.arc(-r * 0.24, faceY, r * 0.095, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.24, faceY, r * 0.095, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 138, 128, 0.78)';
+  ctx.beginPath(); ctx.ellipse(-r * 0.42, faceY + r * 0.14, r * 0.12, r * 0.075, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(r * 0.42, faceY + r * 0.14, r * 0.12, r * 0.075, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = '#3e2723';
+  ctx.lineWidth = 2.2 * S;
+  ctx.beginPath();
+  ctx.arc(0, faceY + r * 0.06, r * 0.18, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawGoldFrame(t) {
+  const color = document.getElementById('colorFrame').value;
+  const style = document.getElementById('frameStyle').value;
+  ctx.save();
+
+  if (style === 'classic') {
+    ctx.strokeStyle = hexToRgba(color, 0.9);
+    ctx.lineWidth = 4 * S;
+    ctx.strokeRect(24 * S, 24 * S, W - 48 * S, H - 48 * S);
+    ctx.strokeStyle = hexToRgba(color, 0.5);
+    ctx.lineWidth = 1.5 * S;
+    ctx.strokeRect(36 * S, 36 * S, W - 72 * S, H - 72 * S);
+  } else if (style === 'rounded') {
+    ctx.strokeStyle = hexToRgba(color, 0.92);
+    ctx.lineWidth = 5 * S;
+    ctx.beginPath(); ctx.roundRect(26 * S, 26 * S, W - 52 * S, H - 52 * S, 46 * S); ctx.stroke();
+    ctx.strokeStyle = hexToRgba(color, 0.48);
+    ctx.lineWidth = 2 * S;
+    ctx.beginPath(); ctx.roundRect(40 * S, 40 * S, W - 80 * S, H - 80 * S, 34 * S); ctx.stroke();
+  } else if (style === 'neon') {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 24 * S;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6 * S;
+    ctx.beginPath(); ctx.roundRect(28 * S, 28 * S, W - 56 * S, H - 56 * S, 18 * S); ctx.stroke();
+    ctx.shadowBlur = 8 * S;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2 * S;
+    ctx.beginPath(); ctx.roundRect(28 * S, 28 * S, W - 56 * S, H - 56 * S, 18 * S); ctx.stroke();
+  } else if (style === 'corners') {
+    const p = 34 * S;
+    const len = 110 * S;
+    ctx.strokeStyle = hexToRgba(color, 0.95);
+    ctx.lineWidth = 7 * S;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(p, p + len); ctx.lineTo(p, p); ctx.lineTo(p + len, p);
+    ctx.moveTo(W - p - len, p); ctx.lineTo(W - p, p); ctx.lineTo(W - p, p + len);
+    ctx.moveTo(p, H - p - len); ctx.lineTo(p, H - p); ctx.lineTo(p + len, H - p);
+    ctx.moveTo(W - p - len, H - p); ctx.lineTo(W - p, H - p); ctx.lineTo(W - p, H - p - len);
+    ctx.stroke();
+  } else if (style === 'ornate') {
+    ctx.strokeStyle = hexToRgba(color, 0.88);
+    ctx.lineWidth = 3.5 * S;
+    ctx.strokeRect(28 * S, 28 * S, W - 56 * S, H - 56 * S);
+    ctx.strokeStyle = hexToRgba(color, 0.55);
+    ctx.lineWidth = 1.5 * S;
+    ctx.strokeRect(42 * S, 42 * S, W - 84 * S, H - 84 * S);
+    const drawDiamond = (cx, cy, r) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
+      ctx.closePath(); ctx.fill();
+    };
+    const cp = 35 * S, cr = 14 * S;
+    drawDiamond(cp, cp, cr);
+    drawDiamond(W - cp, cp, cr);
+    drawDiamond(cp, H - cp, cr);
+    drawDiamond(W - cp, H - cp, cr);
+  } else if (style === 'dashed') {
+    ctx.strokeStyle = hexToRgba(color, 0.92);
+    ctx.lineWidth = 4 * S;
+    ctx.strokeRect(24 * S, 24 * S, W - 48 * S, H - 48 * S);
+    ctx.setLineDash([18 * S, 12 * S]);
+    ctx.lineWidth = 2.5 * S;
+    ctx.strokeStyle = hexToRgba(color, 0.72);
+    ctx.strokeRect(38 * S, 38 * S, W - 76 * S, H - 76 * S);
+    ctx.setLineDash([]);
+  } else if (style === 'veggies') {
+    ctx.strokeStyle = hexToRgba(color, 0.6);
+    ctx.lineWidth = 4 * S;
+    ctx.beginPath(); ctx.roundRect(22 * S, 22 * S, W - 44 * S, H - 44 * S, 36 * S); ctx.stroke();
+
+    veggieBorderList.forEach(v => {
+      const sway = Math.sin(t * 2.4 + v.phase) * 0.1;
+      const bob = Math.sin(t * 3.1 + v.phase) * 5 * S;
+      ctx.save();
+      ctx.translate(v.x * S, v.y * S + bob);
+      ctx.rotate(v.rot + sway);
+      drawVeggieCharacter(v.type, 76 * S * v.scale);
+      ctx.restore();
+    });
+  }
+
   ctx.restore();
 }
 
@@ -1254,63 +1527,82 @@ function getSpectrumValues(t) {
   return out;
 }
 
-function drawBars(bottomY, t) {
-  const color = document.getElementById('colorBars').value;
+function getBeatEnergy(norms) {
+  let sum = 0;
+  const n = Math.min(8, norms.length);
+  for (let i = 0; i < n; i++) sum += norms[i];
+  return Math.max(0, Math.min(1, (sum / n) * 1.25));
+}
+
+function drawBars(bottomY, t, norms, beatEnergy) {
+  const baseColor = document.getElementById('colorBars').value;
+  const bounceColor2 = document.getElementById('colorBounce2').value;
+  const dualColor = document.getElementById('optDualColor').checked;
   const style = document.getElementById('barStyle').value;
   const gap = 8 * S;
   const totalW = W - 180 * S;
   const barW = (totalW - gap * (BAR_COUNT - 1)) / BAR_COUNT;
   const startX = (W - totalW) / 2;
   const maxH = 98 * S;
-  const norms = getSpectrumValues(t);
 
   ctx.save();
 
   if (style === 'classic') {
-    const grad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
-    grad.addColorStop(0, hexToRgba(color, 0.96));
-    grad.addColorStop(1, hexToRgba(color, 0.58));
-    ctx.fillStyle = grad;
     for (let i = 0; i < BAR_COUNT; i++) {
       const h = norms[i] * maxH;
       const x = startX + i * (barW + gap);
+      ctx.fillStyle = dualColor
+        ? makeSplitGradient(bottomY - h, bottomY, baseColor, bounceColor2, norms[i])
+        : (() => {
+            const g = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
+            g.addColorStop(0, hexToRgba(baseColor, 0.96));
+            g.addColorStop(1, hexToRgba(baseColor, 0.58));
+            return g;
+          })();
       ctx.beginPath();
       ctx.roundRect(x, bottomY - h, barW, h, 4 * S);
       ctx.fill();
     }
   } else if (style === 'mirror') {
     const centerY = bottomY - maxH * 0.52;
-    const grad = ctx.createLinearGradient(0, centerY - maxH * 0.52, 0, centerY + maxH * 0.52);
-    grad.addColorStop(0, hexToRgba(color, 0.95));
-    grad.addColorStop(0.5, '#ffffff');
-    grad.addColorStop(1, hexToRgba(color, 0.95));
-    ctx.fillStyle = grad;
     for (let i = 0; i < BAR_COUNT; i++) {
       const halfH = Math.max(4 * S, norms[i] * maxH * 0.5);
       const x = startX + i * (barW + gap);
+      ctx.fillStyle = dualColor
+        ? makeSplitGradient(centerY - halfH, centerY + halfH, baseColor, bounceColor2, norms[i])
+        : (() => {
+            const g = ctx.createLinearGradient(0, centerY - maxH * 0.52, 0, centerY + maxH * 0.52);
+            g.addColorStop(0, hexToRgba(baseColor, 0.95));
+            g.addColorStop(0.5, '#ffffff');
+            g.addColorStop(1, hexToRgba(baseColor, 0.95));
+            return g;
+          })();
       ctx.beginPath();
       ctx.roundRect(x, centerY - halfH, barW, halfH * 2, 4 * S);
       ctx.fill();
     }
   } else if (style === 'neon') {
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 14 * S;
+    ctx.shadowColor = dualColor ? bounceColor2 : baseColor;
+    ctx.shadowBlur = dualColor ? 0 : 14 * S;
     for (let i = 0; i < BAR_COUNT; i++) {
       const h = norms[i] * maxH;
       if (h > peakCaps[i]) peakCaps[i] = h;
       else peakCaps[i] = Math.max(0, peakCaps[i] - 2.4 * S);
 
       const x = startX + i * (barW + gap);
-      const grad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.28, hexToRgba(color, 0.98));
-      grad.addColorStop(1, hexToRgba(color, 0.45));
-      ctx.fillStyle = grad;
+      ctx.fillStyle = dualColor
+        ? makeSplitGradient(bottomY - h, bottomY, baseColor, bounceColor2, norms[i])
+        : (() => {
+            const g = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.28, baseColor);
+            g.addColorStop(1, hexToRgba(baseColor, 0.45));
+            return g;
+          })();
       ctx.beginPath();
       ctx.roundRect(x, bottomY - h, barW, h, 3 * S);
       ctx.fill();
 
-      // 頂點掉落帽
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.roundRect(x, bottomY - peakCaps[i] - 7 * S, barW, 5 * S, 2 * S);
@@ -1322,11 +1614,17 @@ function drawBars(bottomY, t) {
     const maxSegs = Math.floor(maxH / (segH + segGap));
     for (let i = 0; i < BAR_COUNT; i++) {
       const segs = Math.max(1, Math.round(norms[i] * maxSegs));
+      const split = Math.max(0.14, Math.min(0.86, 0.78 - norms[i] * 0.62));
       const x = startX + i * (barW + gap);
       for (let j = 0; j < segs; j++) {
         const y = bottomY - (j + 1) * (segH + segGap) + segGap;
-        const ratio = j / maxSegs;
-        ctx.fillStyle = ratio > 0.78 ? '#ff6b6b' : ratio > 0.5 ? '#ffffff' : hexToRgba(color, 0.92);
+        const fromTop = 1 - j / Math.max(1, segs - 1);
+        if (dualColor) {
+          ctx.fillStyle = fromTop <= split ? baseColor : bounceColor2;
+        } else {
+          const ratio = j / maxSegs;
+          ctx.fillStyle = ratio > 0.78 ? '#ff6b6b' : ratio > 0.5 ? '#ffffff' : hexToRgba(baseColor, 0.92);
+        }
         ctx.beginPath();
         ctx.roundRect(x, y, barW, segH, 2 * S);
         ctx.fill();
@@ -1334,10 +1632,12 @@ function drawBars(bottomY, t) {
     }
   } else if (style === 'wave') {
     const midY = bottomY - maxH * 0.42;
-    ctx.lineWidth = 5 * S;
-    ctx.strokeStyle = hexToRgba(color, 0.95);
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 12 * S;
+    ctx.lineWidth = (5 + beatEnergy * 2) * S;
+    ctx.strokeStyle = dualColor
+      ? makeSplitGradient(midY - maxH * 0.48, midY + maxH * 0.48, baseColor, bounceColor2, beatEnergy)
+      : baseColor;
+    ctx.shadowColor = baseColor;
+    ctx.shadowBlur = dualColor ? 0 : 14 * S;
     ctx.beginPath();
     for (let i = 0; i < BAR_COUNT; i++) {
       const x = startX + (i / (BAR_COUNT - 1)) * totalW;
@@ -1352,33 +1652,34 @@ function drawBars(bottomY, t) {
     }
     ctx.stroke();
 
-    // 柔和倒影底線
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = hexToRgba(color, 0.35);
+    ctx.strokeStyle = hexToRgba(baseColor, 0.35);
     ctx.lineWidth = 2 * S;
     ctx.beginPath();
     ctx.moveTo(startX, midY);
     ctx.lineTo(startX + totalW, midY);
     ctx.stroke();
   } else if (style === 'fountain') {
-    // 底部水波反光底座
     const poolGrad = ctx.createLinearGradient(startX, bottomY - 6 * S, startX, bottomY + 12 * S);
-    poolGrad.addColorStop(0, hexToRgba(color, 0.45));
-    poolGrad.addColorStop(1, hexToRgba(color, 0));
+    poolGrad.addColorStop(0, dualColor ? bounceColor2 : hexToRgba(baseColor, 0.45));
+    poolGrad.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = poolGrad;
     ctx.beginPath();
     ctx.ellipse(W / 2, bottomY + 2 * S, totalW * 0.54, 10 * S, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 半透明晶瑩水柱
     for (let i = 0; i < BAR_COUNT; i++) {
       const h = Math.max(8 * S, norms[i] * maxH);
       const x = startX + i * (barW + gap);
-      const colGrad = ctx.createLinearGradient(x, bottomY - h, x + barW, bottomY);
-      colGrad.addColorStop(0, 'rgba(255,255,255,0.92)');
-      colGrad.addColorStop(0.28, hexToRgba(color, 0.78));
-      colGrad.addColorStop(1, hexToRgba(color, 0.22));
-      ctx.fillStyle = colGrad;
+      ctx.fillStyle = dualColor
+        ? makeSplitGradient(bottomY - h, bottomY, baseColor, bounceColor2, norms[i])
+        : (() => {
+            const colGrad = ctx.createLinearGradient(x, bottomY - h, x + barW, bottomY);
+            colGrad.addColorStop(0, 'rgba(255,255,255,0.92)');
+            colGrad.addColorStop(0.28, baseColor);
+            colGrad.addColorStop(1, hexToRgba(baseColor, 0.22));
+            return colGrad;
+          })();
       ctx.beginPath();
       ctx.moveTo(x, bottomY);
       ctx.lineTo(x + barW * 0.14, bottomY - h + barW * 0.4);
@@ -1387,7 +1688,6 @@ function drawBars(bottomY, t) {
       ctx.closePath();
       ctx.fill();
 
-      // 高光邊線
       ctx.strokeStyle = 'rgba(255,255,255,0.65)';
       ctx.lineWidth = 1.5 * S;
       ctx.beginPath();
@@ -1395,7 +1695,6 @@ function drawBars(bottomY, t) {
       ctx.lineTo(x + barW * 0.34, bottomY - h + 6 * S);
       ctx.stroke();
 
-      // 噴濺水花粒子
       if (isPlaying && norms[i] > 0.48 && Math.random() < norms[i] * 0.45 && waterDrops.length < 90) {
         waterDrops.push({
           x: x + barW / 2,
@@ -1408,7 +1707,6 @@ function drawBars(bottomY, t) {
       }
     }
 
-    // 更新與繪製水珠
     for (let i = waterDrops.length - 1; i >= 0; i--) {
       const p = waterDrops[i];
       p.x += p.vx;
@@ -1429,25 +1727,21 @@ function drawBars(bottomY, t) {
   ctx.restore();
 }
 
-function drawLyrics(bottomY, t) {
-  if (lyrics.length === 0) return;
-  let current = '';
-  for (let i = 0; i < lyrics.length; i++) {
-    if (t >= lyrics[i].time) current = lyrics[i].text;
-    else break;
-  }
-  if (!current) return;
+function drawLyrics(bottomY, currentText, norms, t) {
+  if (!currentText) return;
 
-  const color = document.getElementById('colorLyrics').value;
+  const baseColor = document.getElementById('colorLyrics').value;
+  const bounceColor2 = document.getElementById('colorBounce2').value;
+  const dualColor = document.getElementById('optDualColor').checked;
+
   ctx.save();
   ctx.font = `bold ${68 * S}px "Noto Sans TC", "PingFang TC", sans-serif`;
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   const maxW = W - 160 * S;
   const lines = [];
   let line = '';
-  for (const ch of current) {
+  for (const ch of currentText) {
     const test = line + ch;
     if (ctx.measureText(test).width > maxW && line) {
       lines.push(line);
@@ -1466,13 +1760,41 @@ function drawLyrics(bottomY, t) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = 10 * S;
   ctx.strokeStyle = '#000000';
-  ctx.fillStyle = color;
 
-  lines.forEach((l, i) => {
-    const y = startY + lineH * i + lineH / 2;
-    ctx.strokeText(l, W / 2, y);
-    ctx.fillText(l, W / 2, y);
-  });
+  if (dualColor) {
+    ctx.textAlign = 'left';
+    let globalCharIdx = 0;
+    const totalChars = Math.max(1, lines.reduce((acc, l) => acc + l.length, 0));
+
+    lines.forEach((l, i) => {
+      const y = startY + lineH * i + lineH / 2;
+      const lineW = ctx.measureText(l).width;
+      let x = W / 2 - lineW / 2;
+
+      for (const ch of l) {
+        const cw = ctx.measureText(ch).width;
+        const specIdx = Math.floor((globalCharIdx / totalChars) * norms.length) % norms.length;
+        const specVal = norms[specIdx] || 0.35;
+        const wave = (Math.sin(t * 5.2 - globalCharIdx * 0.65) + 1) * 0.5;
+        const charEnergy = Math.max(0.05, Math.min(0.98, specVal * 0.62 + wave * 0.52));
+
+        ctx.strokeText(ch, x, y);
+        ctx.fillStyle = makeSplitGradient(y - 34 * S, y + 34 * S, baseColor, bounceColor2, charEnergy);
+        ctx.fillText(ch, x, y);
+
+        x += cw;
+        globalCharIdx++;
+      }
+    });
+  } else {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = baseColor;
+    lines.forEach((l, i) => {
+      const y = startY + lineH * i + lineH / 2;
+      ctx.strokeText(l, W / 2, y);
+      ctx.fillText(l, W / 2, y);
+    });
+  }
 
   ctx.restore();
 }
@@ -1484,6 +1806,7 @@ function drawFrame(t) {
   const { segs } = buildTimeline();
   const useCrossfade = document.getElementById('optCrossfade').checked;
   const reqFade = Math.max(0.1, parseFloat(document.getElementById('fadeSec').value) || 0.5);
+  const fadeFactor = getRecordFadeFactor(t);
   const activeVideoIds = new Set();
   const activeGains = new Map();
 
@@ -1519,7 +1842,7 @@ function drawFrame(t) {
         c.videoEl.pause();
       }
       if (c.gainNode && audioCtx) {
-        const targetGain = isAct ? (activeGains.get(c.id) || 0) : 0;
+        const targetGain = isAct ? (activeGains.get(c.id) || 0) * fadeFactor : 0;
         c.gainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02);
       }
     });
@@ -1545,6 +1868,10 @@ function drawFrame(t) {
     document.getElementById('segReadout').textContent = '待機中';
   }
 
+  if (bgmGainNode && audioCtx) {
+    bgmGainNode.gain.setTargetAtTime(getBgmVol() * fadeFactor, audioCtx.currentTime, 0.02);
+  }
+
   let cardH = 0;
   if (cardImg) {
     cardH = W * (cardImg.naturalHeight / cardImg.naturalWidth);
@@ -1563,11 +1890,26 @@ function drawFrame(t) {
   }
 
   if (document.getElementById('optNotes').checked) drawNotes(t);
-  if (document.getElementById('optFrame').checked) drawGoldFrame();
+  if (document.getElementById('optFrame').checked) drawGoldFrame(t);
 
   const safeBaseY = H - cardH - 42 * S;
-  if (document.getElementById('optBars').checked) drawBars(safeBaseY, t);
-  drawLyrics(safeBaseY - 120 * S, t);
+  const norms = getSpectrumValues(t);
+  const beatEnergy = getBeatEnergy(norms);
+  const currentText = getCurrentLyric(t);
+  const isHybrid = document.getElementById('optHybrid').checked;
+  const showBarsOpt = document.getElementById('optBars').checked;
+
+  if (isHybrid) {
+    // 混合模式：歌詞與音柱共用同一個高度基準線 safeBaseY
+    if (currentText) {
+      drawLyrics(safeBaseY, currentText, norms, t);
+    } else if (showBarsOpt) {
+      drawBars(safeBaseY, t, norms, beatEnergy);
+    }
+  } else {
+    if (showBarsOpt) drawBars(safeBaseY, t, norms, beatEnergy);
+    drawLyrics(safeBaseY - 120 * S, currentText, norms, t);
+  }
 }
 
 function seekTo(sec) {
@@ -1607,10 +1949,11 @@ function loop(now) {
   }
 
   const total = getMasterTotal();
+  const stopAt = (isRecording && activeRecordLimit) ? Math.min(total, activeRecordLimit) : total;
   updateSeekUI();
   drawFrame(currentTime);
 
-  if (total > 0 && currentTime >= total) {
+  if (stopAt > 0 && currentTime >= stopAt) {
     stopAll();
     if (isRecording) finishRecording();
     return;
@@ -1673,6 +2016,9 @@ function startRecording() {
     alert('請先上傳影片或音樂後再開始錄製。');
     return;
   }
+  const limitRaw = parseFloat(document.getElementById('recLimitSec').value);
+  activeRecordLimit = (!isNaN(limitRaw) && limitRaw > 0) ? Math.min(total, limitRaw) : null;
+
   stopAll();
   ensureAudioGraph();
   const stream = canvas.captureStream(30);
@@ -1680,7 +2026,8 @@ function startRecording() {
     mediaDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   }
   const chosen = pickRecorderFormat();
-  document.getElementById('formatHint').textContent = `目前瀏覽器錄製格式：.${chosen.ext}｜畫質：${W}×${H}（${(currentBitrate / 1000000).toFixed(0)} Mbps）`;
+  const limitHint = activeRecordLimit ? `｜指定錄製：${activeRecordLimit}s（尾端自動淡出）` : '';
+  document.getElementById('formatHint').textContent = `目前瀏覽器錄製格式：.${chosen.ext}｜畫質：${W}×${H}（${(currentBitrate / 1000000).toFixed(0)} Mbps）${limitHint}`;
   recordedChunks = [];
   mediaRecorder = new MediaRecorder(stream, { mimeType: chosen.mime, videoBitsPerSecond: currentBitrate });
   mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
@@ -1703,6 +2050,7 @@ function startRecording() {
 function finishRecording() {
   if (!isRecording) return;
   isRecording = false;
+  activeRecordLimit = null;
   document.getElementById('recDot').classList.remove('rec');
   document.getElementById('recLabel').textContent = '一鍵錄製下載 MP4';
   if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
@@ -1737,8 +2085,9 @@ document.getElementById('btnDemo').addEventListener('click', () => {
   document.getElementById('lyricsInput').value =
 `[00:01] 陽光灑落熟悉的窗台
 [00:05] 每一刻都值得被溫柔記住
-[00:10] 讓故事隨著旋律慢慢展開
-[00:15] 專屬於你的 9:16 直式 MV`;
+[00:09]
+[00:12] 讓故事隨著旋律慢慢展開
+[00:16] 專屬於你的 9:16 直式 MV`;
   parseLyrics();
   updateSeekUI();
   startPlay();
