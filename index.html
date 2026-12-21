@@ -303,7 +303,7 @@
   .summary-warn { color: #f0b72f; }
   textarea {
     width: 100%;
-    height: 118px;
+    height: 124px;
     resize: vertical;
     line-height: 1.5;
   }
@@ -407,7 +407,7 @@
 <header>
   <h1>9:16 直式 MV 自動組裝合成器</h1>
   <div class="header-actions">
-    <span class="res-badge" id="resBadge">輸出畫質：自動偵測（預設 1080p）</span>
+    <span class="res-badge" id="resBadge">輸出畫質：待機中（依原片自動匹配）</span>
     <label class="rec-limit-wrap" title="留空代表錄完整首；填寫秒數將於最後 1.5 秒自動淡出音量並停止">
       <span>錄製至</span>
       <input type="number" id="recLimitSec" min="1" step="0.5" placeholder="全曲" />
@@ -469,7 +469,7 @@
         <span>預計總長：<strong id="totalPlanned">0.0 秒</strong></span>
         <span id="diffReadout" class="hint" style="margin:0;">尚未載入音樂</span>
       </div>
-      <div class="hint">系統會自動偵測第一段影片解析度：720p 則輸出 720×1280（6 Mbps）；1080p 則輸出 1080×1920（14 Mbps），裝飾與字幕皆等比縮放。</div>
+      <div class="hint">自動偵測第一段原始影片畫質並保持原解析度輸出（360p／480p／540p／720p／1080p 皆不強行放大），裝飾與字幕等比縮放。</div>
     </div>
 
     <!-- 3. 模式切換、混音與 16:5 圖卡 -->
@@ -515,13 +515,14 @@
     <!-- 4. 動態歌詞、打點對詞、轉場與視覺效果 -->
     <div class="card">
       <div class="card-title">4. 動態歌詞、打點對詞與視覺效果</div>
-      <textarea id="lyricsInput" placeholder="直接貼上「無秒數歌詞」或「帶秒數歌詞」皆可：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;[00:12] ← 只打時間戳不打字，可清空歌詞切回音柱"></textarea>
+      <textarea id="lyricsInput" placeholder="直接貼上歌詞，空行／間奏可使用 [00:12] 或 [00:12] [音柱]：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] [音柱]&#10;[00:12] 每一刻都值得被溫柔記住&#10;（也認得 [間奏]、[空白]、--- 自動清空歌詞切回音柱）"></textarea>
 
       <div class="stamp-panel">
         <div class="row" style="justify-content:space-between;">
           <button class="btn btn-sm btn-gold" id="btnToggleStamp" type="button">開始空白鍵打點對詞</button>
           <div class="row" style="gap:4px;">
             <button class="btn btn-sm" id="btnStampNow" type="button" disabled>打點此句 (Space)</button>
+            <button class="btn btn-sm" id="btnStampInterlude" type="button" disabled>插入音柱／間奏 (B)</button>
             <button class="btn btn-sm" id="btnStampUndo" type="button" disabled>重打上一句</button>
           </div>
         </div>
@@ -529,7 +530,7 @@
           <span id="stampLineText">尚未進入打點模式</span>
           <span id="stampProgress" style="font-size:11px; color:var(--muted);">0 / 0</span>
         </div>
-        <div class="hint" style="margin:0;">操作：先在上方貼上「無秒數歌詞（一句一行）」，點「開始打點」並播放，唱到該句時按鍵盤 <strong>空白鍵</strong> 即可自動填入秒數。</div>
+        <div class="hint" style="margin:0;">操作：貼上歌詞後點「開始打點」並播放，唱到該句按 <strong>空白鍵</strong>；遇到間奏沒歌詞的地方按 <strong>B 鍵</strong>（或「插入音柱／間奏」）即可切回音柱。</div>
       </div>
 
       <div class="row" style="margin-top:10px;">
@@ -558,7 +559,7 @@
           <option value="corners">四角取景框（L 型觀景窗）</option>
           <option value="ornate">古典菱形角花框</option>
           <option value="dashed">日系雜誌虛線框</option>
-          <option value="veggies">可愛蔬菜人圍繞框</option>
+          <option value="veggies">可愛蔬菜人圍繞框（雙圈穿插）</option>
         </select>
       </div>
 
@@ -604,7 +605,7 @@
 
   <section class="stage-wrap">
     <div class="canvas-frame">
-      <canvas id="stage" width="1080" height="1920"></canvas>
+      <canvas id="stage" width="720" height="1280"></canvas>
     </div>
     <div class="transport">
       <div class="seek-row">
@@ -626,9 +627,9 @@
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
 
-let W = 1080, H = 1920;
-let S = 1;
-let currentBitrate = 14000000;
+let W = 720, H = 1280;
+let S = W / 1080;
+let currentBitrate = 4500000;
 
 let coverImg = null;
 let backImg = null;
@@ -657,18 +658,31 @@ let activeRecordLimit = null;
 
 let rafId = null;
 let playStartPerf = 0;
+let lastRenderPerf = 0;
 let currentTime = 0;
 
 const BAR_COUNT = 28;
 const peakCaps = new Array(BAR_COUNT).fill(0);
 const waterDrops = [];
 
+// 離屏音符貼圖快取
+const noteSprites = { color: '', '♪': null, '♫': null };
+
+// 離屏蔬菜人貼圖快取
+const VEGGIE_TYPES = ['carrot', 'broccoli', 'tomato', 'corn', 'radish', 'mushroom'];
+const veggieSprites = {};
+
+// 歌詞排版快取
+let lyricLayoutCache = { key: '', lines: [], lineWidths: [], charWidths: [] };
+
 // 空白鍵打點對詞狀態
 let stampMode = false;
 let stampLines = [];
 let stampIdx = 0;
 
-// 32 顆大尺寸發光音符（同時記錄「貼邊」與「全畫面隨機」兩組基準座標）
+const INTERLUDE_RE = /^(\[?\s*(音柱|間奏|空白|interlude|blank)\s*\]?|-+|—+)$/i;
+
+// 32 顆大尺寸發光音符
 const notes = Array.from({ length: 32 }, (_, i) => {
   const edge = i % 3;
   const baseX = edge === 0
@@ -696,35 +710,203 @@ const notes = Array.from({ length: 32 }, (_, i) => {
   };
 });
 
-// 可愛蔬菜人圍繞陣容（基準座標 1080×1920）
-const VEGGIE_TYPES = ['carrot', 'broccoli', 'tomato', 'corn', 'radish', 'mushroom'];
+// 可愛蔬菜人「外大內小、交錯穿插、反向搖擺」雙圈陣容（基準座標 1080×1920）
 const veggieBorderList = (() => {
   const items = [];
   let idx = 0;
-  for (let x = 110; x <= 970; x += 172) {
-    items.push({ x, y: 58, rot: (Math.random() - 0.5) * 0.28, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.7, scale: 0.95 });
+
+  // 外圈（大，dir = 1）
+  for (let x = 100; x <= 980; x += 176) {
+    items.push({ x, y: 50, rot: (Math.random() - 0.5) * 0.22, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.65, scale: 1.0, dir: 1 });
   }
-  for (let y = 210; y <= 1710; y += 215) {
-    items.push({ x: 54, y, rot: 0.16 + (Math.random() - 0.5) * 0.18, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.9, scale: 0.92 });
+  for (let y = 200; y <= 1720; y += 216) {
+    items.push({ x: 48, y, rot: 0.14 + (Math.random() - 0.5) * 0.14, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.75, scale: 0.96, dir: 1 });
   }
-  for (let y = 210; y <= 1710; y += 215) {
-    items.push({ x: 1026, y, rot: -0.16 + (Math.random() - 0.5) * 0.18, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.8, scale: 0.92 });
+  for (let y = 200; y <= 1720; y += 216) {
+    items.push({ x: 1032, y, rot: -0.14 + (Math.random() - 0.5) * 0.14, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.85, scale: 0.96, dir: 1 });
   }
-  for (let x = 110; x <= 970; x += 172) {
-    items.push({ x, y: 1862, rot: (Math.random() - 0.5) * 0.28, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.6, scale: 0.95 });
+  for (let x = 100; x <= 980; x += 176) {
+    items.push({ x, y: 1870, rot: (Math.random() - 0.5) * 0.22, type: VEGGIE_TYPES[idx++ % VEGGIE_TYPES.length], phase: idx * 0.55, scale: 1.0, dir: 1 });
   }
+
+  // 內圈（小，錯開半格穿插於外圈空隙，dir = -1 反向搖擺）
+  for (let x = 188; x <= 892; x += 176) {
+    items.push({ x, y: 112, rot: (Math.random() - 0.5) * 0.24, type: VEGGIE_TYPES[(idx++ + 2) % VEGGIE_TYPES.length], phase: idx * 0.65, scale: 0.68, dir: -1 });
+  }
+  for (let y = 308; y <= 1612; y += 216) {
+    items.push({ x: 106, y, rot: -0.14 + (Math.random() - 0.5) * 0.14, type: VEGGIE_TYPES[(idx++ + 3) % VEGGIE_TYPES.length], phase: idx * 0.75, scale: 0.66, dir: -1 });
+  }
+  for (let y = 308; y <= 1612; y += 216) {
+    items.push({ x: 974, y, rot: 0.14 + (Math.random() - 0.5) * 0.14, type: VEGGIE_TYPES[(idx++ + 1) % VEGGIE_TYPES.length], phase: idx * 0.85, scale: 0.66, dir: -1 });
+  }
+  for (let x = 188; x <= 892; x += 176) {
+    items.push({ x, y: 1808, rot: (Math.random() - 0.5) * 0.24, type: VEGGIE_TYPES[(idx++ + 4) % VEGGIE_TYPES.length], phase: idx * 0.55, scale: 0.68, dir: -1 });
+  }
+
   return items;
 })();
 
+function rebuildNoteSprites(color) {
+  if (noteSprites.color === color && noteSprites['♪']) return;
+  noteSprites.color = color;
+  ['♪', '♫'].forEach(glyph => {
+    const off = document.createElement('canvas');
+    off.width = 128;
+    off.height = 128;
+    const octx = off.getContext('2d');
+    octx.font = 'bold 76px serif';
+    octx.textAlign = 'center';
+    octx.textBaseline = 'middle';
+    octx.fillStyle = color;
+    octx.shadowColor = color;
+    octx.shadowBlur = 18;
+    octx.fillText(glyph, 64, 64);
+    noteSprites[glyph] = off;
+  });
+}
+
+function drawVeggieCharacterTo(c, type, size, strokeScale) {
+  c.save();
+  const r = size * 0.42;
+
+  if (type === 'carrot') {
+    c.fillStyle = '#4caf50';
+    c.beginPath(); c.ellipse(-r * 0.28, -r * 0.95, r * 0.18, r * 0.42, -0.4, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(0, -r * 1.05, r * 0.18, r * 0.46, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(r * 0.28, -r * 0.95, r * 0.18, r * 0.42, 0.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ff8c42';
+    c.strokeStyle = '#6b3a1e';
+    c.lineWidth = 2.6 * strokeScale;
+    c.beginPath();
+    c.moveTo(-r * 0.72, -r * 0.35);
+    c.quadraticCurveTo(0, -r * 0.85, r * 0.72, -r * 0.35);
+    c.quadraticCurveTo(r * 0.58, r * 0.65, 0, r * 1.05);
+    c.quadraticCurveTo(-r * 0.58, r * 0.65, -r * 0.72, -r * 0.35);
+    c.closePath();
+    c.fill(); c.stroke();
+  } else if (type === 'broccoli') {
+    c.fillStyle = '#9ccc65';
+    c.strokeStyle = '#33691e';
+    c.lineWidth = 2.6 * strokeScale;
+    c.beginPath(); c.roundRect(-r * 0.42, r * 0.05, r * 0.84, r * 0.82, r * 0.25); c.fill(); c.stroke();
+    c.fillStyle = '#558b2f';
+    c.beginPath();
+    c.arc(-r * 0.48, -r * 0.12, r * 0.48, 0, Math.PI * 2);
+    c.arc(r * 0.48, -r * 0.12, r * 0.48, 0, Math.PI * 2);
+    c.arc(0, -r * 0.45, r * 0.58, 0, Math.PI * 2);
+    c.fill(); c.stroke();
+  } else if (type === 'tomato') {
+    c.fillStyle = '#ef5350';
+    c.strokeStyle = '#7f1d1d';
+    c.lineWidth = 2.6 * strokeScale;
+    c.beginPath(); c.ellipse(0, r * 0.08, r * 0.88, r * 0.74, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#43a047';
+    c.beginPath(); c.ellipse(-r * 0.26, -r * 0.6, r * 0.3, r * 0.14, -0.35, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(r * 0.26, -r * 0.6, r * 0.3, r * 0.14, 0.35, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(0, -r * 0.72, r * 0.1, r * 0.24, 0, 0, Math.PI * 2); c.fill();
+  } else if (type === 'corn') {
+    c.fillStyle = '#66bb6a';
+    c.beginPath(); c.ellipse(-r * 0.52, r * 0.42, r * 0.32, r * 0.65, -0.45, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(r * 0.52, r * 0.42, r * 0.32, r * 0.65, 0.45, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#ffd54f';
+    c.strokeStyle = '#8d6e00';
+    c.lineWidth = 2.6 * strokeScale;
+    c.beginPath(); c.ellipse(0, 0, r * 0.58, r * 0.92, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  } else if (type === 'radish') {
+    c.fillStyle = '#4caf50';
+    c.beginPath(); c.ellipse(-r * 0.22, -r * 0.92, r * 0.18, r * 0.38, -0.35, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(r * 0.22, -r * 0.92, r * 0.18, r * 0.38, 0.35, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff8f0';
+    c.strokeStyle = '#795548';
+    c.lineWidth = 2.6 * strokeScale;
+    c.beginPath(); c.ellipse(0, r * 0.08, r * 0.72, r * 0.85, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+  } else {
+    c.fillStyle = '#fff3e0';
+    c.strokeStyle = '#5d4037';
+    c.lineWidth = 2.6 * strokeScale;
+    c.beginPath(); c.roundRect(-r * 0.36, r * 0.06, r * 0.72, r * 0.74, r * 0.22); c.fill(); c.stroke();
+    c.fillStyle = '#a16b47';
+    c.beginPath();
+    c.ellipse(0, -r * 0.08, r * 0.88, r * 0.62, 0, Math.PI, Math.PI * 2);
+    c.quadraticCurveTo(0, r * 0.18, -r * 0.88, -r * 0.08);
+    c.closePath();
+    c.fill(); c.stroke();
+    c.fillStyle = '#ffe8c2';
+    c.beginPath(); c.arc(-r * 0.32, -r * 0.36, r * 0.12, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(r * 0.28, -r * 0.42, r * 0.1, 0, Math.PI * 2); c.fill();
+  }
+
+  const faceY = type === 'mushroom' ? r * 0.42 : (type === 'broccoli' ? r * 0.38 : r * 0.06);
+  c.fillStyle = '#3e2723';
+  c.beginPath(); c.arc(-r * 0.24, faceY, r * 0.095, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(r * 0.24, faceY, r * 0.095, 0, Math.PI * 2); c.fill();
+
+  c.fillStyle = 'rgba(255, 138, 128, 0.78)';
+  c.beginPath(); c.ellipse(-r * 0.42, faceY + r * 0.14, r * 0.12, r * 0.075, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(r * 0.42, faceY + r * 0.14, r * 0.12, r * 0.075, 0, 0, Math.PI * 2); c.fill();
+
+  c.strokeStyle = '#3e2723';
+  c.lineWidth = 2.2 * strokeScale;
+  c.beginPath();
+  c.arc(0, faceY + r * 0.06, r * 0.18, 0.2, Math.PI - 0.2);
+  c.stroke();
+
+  c.restore();
+}
+
+function initVeggieSprites() {
+  if (veggieSprites[VEGGIE_TYPES[0]]) return;
+  const spriteSize = 112;
+  VEGGIE_TYPES.forEach(type => {
+    const off = document.createElement('canvas');
+    off.width = spriteSize;
+    off.height = spriteSize;
+    const octx = off.getContext('2d');
+    octx.translate(spriteSize / 2, spriteSize / 2);
+    drawVeggieCharacterTo(octx, type, 84, 1.0);
+    veggieSprites[type] = off;
+  });
+}
+
+function toEven(n) {
+  const v = Math.max(2, Math.round(n));
+  return v % 2 === 0 ? v : v - 1;
+}
+
+function getBitrateForSize(targetW, targetH) {
+  const minSide = Math.min(targetW, targetH);
+  if (minSide <= 400) return 1500000;
+  if (minSide <= 560) return 2500000;
+  if (minSide <= 760) return 4500000;
+  if (minSide <= 1100) return 8000000;
+  return 12000000;
+}
+
+function getResolutionLabel(targetW, targetH) {
+  const minSide = Math.min(targetW, targetH);
+  if (minSide <= 380) return '360p 原始畫質';
+  if (minSide <= 500) return '480p 原始畫質';
+  if (minSide <= 560) return '540p 原始畫質';
+  if (minSide <= 760) return '720p 原始畫質';
+  if (minSide <= 1100) return '1080p 原始畫質';
+  return `${minSide}p 原始畫質`;
+}
+
 function setCanvasResolution(targetW, targetH, label) {
-  if (canvas.width === targetW && canvas.height === targetH) return;
-  W = targetW;
-  H = targetH;
+  const evenW = toEven(targetW);
+  const evenH = toEven(targetH);
+  currentBitrate = getBitrateForSize(evenW, evenH);
+  if (canvas.width === evenW && canvas.height === evenH) {
+    document.getElementById('resBadge').textContent = `輸出畫質：${label}（${W}×${H}｜${(currentBitrate / 1000000).toFixed(1)} Mbps）`;
+    return;
+  }
+  W = evenW;
+  H = evenH;
   S = W / 1080;
   canvas.width = W;
   canvas.height = H;
-  currentBitrate = W <= 720 ? 6000000 : 14000000;
-  document.getElementById('resBadge').textContent = `輸出畫質：${label}（${W}×${H}）`;
+  lyricLayoutCache.key = '';
+  document.getElementById('resBadge').textContent = `輸出畫質：${label}（${W}×${H}｜${(currentBitrate / 1000000).toFixed(1)} Mbps）`;
   drawFrame(currentTime);
 }
 
@@ -733,12 +915,19 @@ function autoMatchResolutionFromClips() {
   if (!firstReady) return;
   const vw = firstReady.videoEl.videoWidth;
   const vh = firstReady.videoEl.videoHeight;
-  const minSide = Math.min(vw, vh);
-  if (minSide <= 760) {
-    setCanvasResolution(720, 1280, '720p 自動匹配');
+
+  let targetW, targetH;
+  if (vh > vw) {
+    targetW = toEven(vw);
+    targetH = toEven(vh);
   } else {
-    setCanvasResolution(1080, 1920, '1080p 自動匹配');
+    const minSide = Math.min(vw, vh);
+    targetW = toEven(minSide);
+    targetH = toEven(minSide * 16 / 9);
   }
+
+  const label = getResolutionLabel(targetW, targetH);
+  setCanvasResolution(targetW, targetH, label);
 }
 
 const naturalSort = (a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true, sensitivity: 'base' });
@@ -757,7 +946,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-// 建立銳利的上下雙色硬分割漸層（無混色模糊）
+// 銳利的上下雙色硬分割漸層（無混色模糊）
 function makeSplitGradient(topY, botY, topColor, bottomColor, beatEnergy) {
   const split = Math.max(0.14, Math.min(0.86, 0.78 - beatEnergy * 0.62));
   const grad = ctx.createLinearGradient(0, topY, 0, botY);
@@ -1127,7 +1316,7 @@ document.getElementById('audioInput').addEventListener('change', e => {
   };
 });
 
-// 支援「空時間戳」例如 [00:12] 用於清空歌詞切回音柱
+// 支援純時間戳 [00:12] 與 [00:12] [音柱]/[間奏]/[空白]/--- 清空歌詞切回音柱
 function parseLyrics() {
   const raw = document.getElementById('lyricsInput').value.split('\n');
   const out = [];
@@ -1138,14 +1327,25 @@ function parseLyrics() {
     if (!t) return;
     let m = t.match(re);
     if (m) {
-      out.push({ time: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text: (m[3] || '').trim() });
+      const txt = (m[3] || '').trim();
+      out.push({
+        time: parseInt(m[1], 10) * 60 + parseFloat(m[2]),
+        text: INTERLUDE_RE.test(txt) ? '' : txt
+      });
       return;
     }
     m = t.match(reSec);
-    if (m) out.push({ time: parseFloat(m[1]), text: (m[2] || '').trim() });
+    if (m) {
+      const txt = (m[2] || '').trim();
+      out.push({
+        time: parseFloat(m[1]),
+        text: INTERLUDE_RE.test(txt) ? '' : txt
+      });
+    }
   });
   out.sort((a, b) => a.time - b.time);
   lyrics = out;
+  lyricLayoutCache.key = '';
 }
 document.getElementById('lyricsInput').addEventListener('input', parseLyrics);
 
@@ -1158,7 +1358,7 @@ function getCurrentLyric(t) {
   return current;
 }
 
-// === 空白鍵一鍵打點對詞 ===
+// === 空白鍵打點對詞（含防連發與防多餘重繪優化） ===
 function stripTimestamp(line) {
   return line.replace(/^\[\d{1,2}:\d{2}(?:\.\d+)?\]\s*/, '').replace(/^\[\d+(?:\.\d+)?\]\s*/, '').trim();
 }
@@ -1166,6 +1366,7 @@ function stripTimestamp(line) {
 function updateStampUI() {
   const btnToggle = document.getElementById('btnToggleStamp');
   const btnNow = document.getElementById('btnStampNow');
+  const btnInter = document.getElementById('btnStampInterlude');
   const btnUndo = document.getElementById('btnStampUndo');
   const textEl = document.getElementById('stampLineText');
   const progEl = document.getElementById('stampProgress');
@@ -1174,6 +1375,7 @@ function updateStampUI() {
     btnToggle.textContent = '開始空白鍵打點對詞';
     btnToggle.classList.remove('btn-active');
     btnNow.disabled = true;
+    btnInter.disabled = true;
     btnUndo.disabled = true;
     textEl.textContent = '尚未進入打點模式';
     progEl.textContent = '0 / 0';
@@ -1182,25 +1384,32 @@ function updateStampUI() {
 
   btnToggle.textContent = '結束打點模式';
   btnToggle.classList.add('btn-active');
+  btnInter.disabled = false;
   btnUndo.disabled = stampIdx <= 0;
   progEl.textContent = `${stampIdx} / ${stampLines.length}`;
 
   if (stampIdx >= stampLines.length) {
     btnNow.disabled = true;
-    textEl.textContent = '全部歌詞打點完成！可點「結束打點模式」';
+    textEl.textContent = '全部打點完成！可點「插入音柱」或「結束打點」';
   } else {
     btnNow.disabled = false;
-    textEl.textContent = `下一句：${stampLines[stampIdx].text}`;
+    const item = stampLines[stampIdx];
+    textEl.textContent = item.isBlank ? '下一段：[音柱／間奏]' : `下一句：${item.text}`;
   }
 }
 
-function syncStampToTextarea() {
-  const out = stampLines.map(item =>
-    item.time !== null ? `[${fmtStamp(item.time)}] ${item.text}` : item.text
-  );
+function syncStampToTextarea(forceRedraw = false) {
+  const out = stampLines.map(item => {
+    if (item.isBlank) {
+      return item.time !== null ? `[${fmtStamp(item.time)}] [音柱]` : '[音柱]';
+    }
+    return item.time !== null ? `[${fmtStamp(item.time)}] ${item.text}` : item.text;
+  });
   document.getElementById('lyricsInput').value = out.join('\n');
   parseLyrics();
-  drawFrame(currentTime);
+  if (!isPlaying || forceRedraw) {
+    drawFrame(currentTime);
+  }
 }
 
 function stampNextLine() {
@@ -1211,44 +1420,72 @@ function stampNextLine() {
   updateStampUI();
 }
 
-function undoLastStamp() {
-  if (!stampMode || stampIdx <= 0) return;
-  stampIdx--;
-  stampLines[stampIdx].time = null;
+function stampInterludeHere() {
+  if (!stampMode) return;
+  stampLines.splice(stampIdx, 0, { time: currentTime, text: '', isBlank: true });
+  stampIdx++;
   syncStampToTextarea();
   updateStampUI();
 }
 
-document.getElementById('btnToggleStamp').addEventListener('click', () => {
+function undoLastStamp() {
+  if (!stampMode || stampIdx <= 0) return;
+  stampIdx--;
+  if (stampLines[stampIdx].isBlank && stampLines[stampIdx].time !== null) {
+    stampLines.splice(stampIdx, 1);
+  } else {
+    stampLines[stampIdx].time = null;
+  }
+  syncStampToTextarea();
+  updateStampUI();
+}
+
+document.getElementById('btnToggleStamp').addEventListener('click', (e) => {
+  e.currentTarget.blur();
   if (stampMode) {
     stampMode = false;
     updateStampUI();
     return;
   }
-  const lines = document.getElementById('lyricsInput').value
-    .split('\n')
-    .map(stripTimestamp)
-    .filter(Boolean);
-  if (lines.length === 0) {
-    alert('請先在歌詞框貼上至少一行歌詞（不需秒數），再開始打點對詞。');
+  const rawLines = document.getElementById('lyricsInput').value.split('\n');
+  const parsed = [];
+  rawLines.forEach(line => {
+    const cleaned = stripTimestamp(line);
+    if (!cleaned || INTERLUDE_RE.test(cleaned)) {
+      if (parsed.length > 0 && !parsed[parsed.length - 1].isBlank) {
+        parsed.push({ time: null, text: '', isBlank: true });
+      }
+    } else {
+      parsed.push({ time: null, text: cleaned, isBlank: false });
+    }
+  });
+  while (parsed.length > 0 && parsed[parsed.length - 1].isBlank) parsed.pop();
+
+  if (parsed.length === 0) {
+    alert('請先在歌詞框貼上至少一行歌詞，再開始打點對詞。');
     return;
   }
-  stampLines = lines.map(text => ({ time: null, text }));
+  stampLines = parsed;
   stampIdx = 0;
   stampMode = true;
   updateStampUI();
 });
 
-document.getElementById('btnStampNow').addEventListener('click', stampNextLine);
-document.getElementById('btnStampUndo').addEventListener('click', undoLastStamp);
+document.getElementById('btnStampNow').addEventListener('click', (e) => { e.currentTarget.blur(); stampNextLine(); });
+document.getElementById('btnStampInterlude').addEventListener('click', (e) => { e.currentTarget.blur(); stampInterludeHere(); });
+document.getElementById('btnStampUndo').addEventListener('click', (e) => { e.currentTarget.blur(); undoLastStamp(); });
 
 window.addEventListener('keydown', (e) => {
   if (!stampMode) return;
+  if (e.repeat) return;
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
   if (e.code === 'Space') {
     e.preventDefault();
     stampNextLine();
+  } else if (e.code === 'KeyB') {
+    e.preventDefault();
+    stampInterludeHere();
   }
 });
 
@@ -1258,7 +1495,7 @@ function drawCover(source, sw, sh, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingQuality = 'medium';
   const targetRatio = W / H;
   const srcRatio = sw / sh;
   let dw = W, dh = H, dx = 0, dy = 0;
@@ -1285,7 +1522,8 @@ function syncAndDrawSegment(seg, t, alpha, activeVideoIds, activeGains) {
     activeVideoIds.add(c.id);
     activeGains.set(c.id, alpha * getVidVol());
     const targetTime = Math.max(0, t - seg.start);
-    if (Math.abs(v.currentTime - targetTime) > 0.35 || (!isPlaying && Math.abs(v.currentTime - targetTime) > 0.05)) {
+    const drift = Math.abs(v.currentTime - targetTime);
+    if ((isPlaying && drift > 0.65) || (!isPlaying && drift > 0.08)) {
       v.currentTime = Math.min(targetTime, v.duration || targetTime);
     }
     if (isPlaying && v.paused) {
@@ -1295,95 +1533,6 @@ function syncAndDrawSegment(seg, t, alpha, activeVideoIds, activeGains) {
       drawCover(v, v.videoWidth, v.videoHeight, alpha);
     }
   }
-}
-
-function drawVeggieCharacter(type, size) {
-  ctx.save();
-  const r = size * 0.42;
-
-  if (type === 'carrot') {
-    ctx.fillStyle = '#4caf50';
-    ctx.beginPath(); ctx.ellipse(-r * 0.28, -r * 0.95, r * 0.18, r * 0.42, -0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, -r * 1.05, r * 0.18, r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(r * 0.28, -r * 0.95, r * 0.18, r * 0.42, 0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ff8c42';
-    ctx.strokeStyle = '#6b3a1e';
-    ctx.lineWidth = 2.6 * S;
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.72, -r * 0.35);
-    ctx.quadraticCurveTo(0, -r * 0.85, r * 0.72, -r * 0.35);
-    ctx.quadraticCurveTo(r * 0.58, r * 0.65, 0, r * 1.05);
-    ctx.quadraticCurveTo(-r * 0.58, r * 0.65, -r * 0.72, -r * 0.35);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-  } else if (type === 'broccoli') {
-    ctx.fillStyle = '#9ccc65';
-    ctx.strokeStyle = '#33691e';
-    ctx.lineWidth = 2.6 * S;
-    ctx.beginPath(); ctx.roundRect(-r * 0.42, r * 0.05, r * 0.84, r * 0.82, r * 0.25); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#558b2f';
-    ctx.beginPath();
-    ctx.arc(-r * 0.48, -r * 0.12, r * 0.48, 0, Math.PI * 2);
-    ctx.arc(r * 0.48, -r * 0.12, r * 0.48, 0, Math.PI * 2);
-    ctx.arc(0, -r * 0.45, r * 0.58, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-  } else if (type === 'tomato') {
-    ctx.fillStyle = '#ef5350';
-    ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 2.6 * S;
-    ctx.beginPath(); ctx.ellipse(0, r * 0.08, r * 0.88, r * 0.74, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#43a047';
-    ctx.beginPath(); ctx.ellipse(-r * 0.26, -r * 0.6, r * 0.3, r * 0.14, -0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(r * 0.26, -r * 0.6, r * 0.3, r * 0.14, 0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, -r * 0.72, r * 0.1, r * 0.24, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (type === 'corn') {
-    ctx.fillStyle = '#66bb6a';
-    ctx.beginPath(); ctx.ellipse(-r * 0.52, r * 0.42, r * 0.32, r * 0.65, -0.45, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(r * 0.52, r * 0.42, r * 0.32, r * 0.65, 0.45, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffd54f';
-    ctx.strokeStyle = '#8d6e00';
-    ctx.lineWidth = 2.6 * S;
-    ctx.beginPath(); ctx.ellipse(0, 0, r * 0.58, r * 0.92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else if (type === 'radish') {
-    ctx.fillStyle = '#4caf50';
-    ctx.beginPath(); ctx.ellipse(-r * 0.22, -r * 0.92, r * 0.18, r * 0.38, -0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(r * 0.22, -r * 0.92, r * 0.18, r * 0.38, 0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff8f0';
-    ctx.strokeStyle = '#795548';
-    ctx.lineWidth = 2.6 * S;
-    ctx.beginPath(); ctx.ellipse(0, r * 0.08, r * 0.72, r * 0.85, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else {
-    ctx.fillStyle = '#fff3e0';
-    ctx.strokeStyle = '#5d4037';
-    ctx.lineWidth = 2.6 * S;
-    ctx.beginPath(); ctx.roundRect(-r * 0.36, r * 0.06, r * 0.72, r * 0.74, r * 0.22); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#a16b47';
-    ctx.beginPath();
-    ctx.ellipse(0, -r * 0.08, r * 0.88, r * 0.62, 0, Math.PI, Math.PI * 2);
-    ctx.quadraticCurveTo(0, r * 0.18, -r * 0.88, -r * 0.08);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffe8c2';
-    ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.36, r * 0.12, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(r * 0.28, -r * 0.42, r * 0.1, 0, Math.PI * 2); ctx.fill();
-  }
-
-  const faceY = type === 'mushroom' ? r * 0.42 : (type === 'broccoli' ? r * 0.38 : r * 0.06);
-  ctx.fillStyle = '#3e2723';
-  ctx.beginPath(); ctx.arc(-r * 0.24, faceY, r * 0.095, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(r * 0.24, faceY, r * 0.095, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = 'rgba(255, 138, 128, 0.78)';
-  ctx.beginPath(); ctx.ellipse(-r * 0.42, faceY + r * 0.14, r * 0.12, r * 0.075, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(r * 0.42, faceY + r * 0.14, r * 0.12, r * 0.075, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.strokeStyle = '#3e2723';
-  ctx.lineWidth = 2.2 * S;
-  ctx.beginPath();
-  ctx.arc(0, faceY + r * 0.06, r * 0.18, 0.2, Math.PI - 0.2);
-  ctx.stroke();
-
-  ctx.restore();
 }
 
 function drawGoldFrame(t) {
@@ -1406,12 +1555,12 @@ function drawGoldFrame(t) {
     ctx.lineWidth = 2 * S;
     ctx.beginPath(); ctx.roundRect(40 * S, 40 * S, W - 80 * S, H - 80 * S, 34 * S); ctx.stroke();
   } else if (style === 'neon') {
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 24 * S;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 6 * S;
+    ctx.strokeStyle = hexToRgba(color, 0.35);
+    ctx.lineWidth = 18 * S;
     ctx.beginPath(); ctx.roundRect(28 * S, 28 * S, W - 56 * S, H - 56 * S, 18 * S); ctx.stroke();
-    ctx.shadowBlur = 8 * S;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 7 * S;
+    ctx.beginPath(); ctx.roundRect(28 * S, 28 * S, W - 56 * S, H - 56 * S, 18 * S); ctx.stroke();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2 * S;
     ctx.beginPath(); ctx.roundRect(28 * S, 28 * S, W - 56 * S, H - 56 * S, 18 * S); ctx.stroke();
@@ -1456,17 +1605,20 @@ function drawGoldFrame(t) {
     ctx.strokeRect(38 * S, 38 * S, W - 76 * S, H - 76 * S);
     ctx.setLineDash([]);
   } else if (style === 'veggies') {
-    ctx.strokeStyle = hexToRgba(color, 0.6);
+    initVeggieSprites();
+    ctx.strokeStyle = hexToRgba(color, 0.55);
     ctx.lineWidth = 4 * S;
     ctx.beginPath(); ctx.roundRect(22 * S, 22 * S, W - 44 * S, H - 44 * S, 36 * S); ctx.stroke();
 
     veggieBorderList.forEach(v => {
-      const sway = Math.sin(t * 2.4 + v.phase) * 0.1;
-      const bob = Math.sin(t * 3.1 + v.phase) * 5 * S;
+      const sway = Math.sin(t * 2.4 + v.phase) * 0.12 * v.dir;
+      const bob = Math.sin(t * 3.1 + v.phase) * 5 * S * v.dir;
+      const drawSize = 104 * S * v.scale;
+      const sprite = veggieSprites[v.type];
       ctx.save();
       ctx.translate(v.x * S, v.y * S + bob);
       ctx.rotate(v.rot + sway);
-      drawVeggieCharacter(v.type, 76 * S * v.scale);
+      ctx.drawImage(sprite, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
       ctx.restore();
     });
   }
@@ -1477,13 +1629,9 @@ function drawGoldFrame(t) {
 function drawNotes(t) {
   const color = document.getElementById('colorNotes').value;
   const mode = document.getElementById('noteStyle').value;
-  ctx.save();
-  ctx.fillStyle = color;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 18 * S;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  rebuildNoteSprites(color);
 
+  ctx.save();
   notes.forEach(n => {
     let x, y, alpha = n.alpha;
     if (mode === 'random') {
@@ -1503,9 +1651,9 @@ function drawNotes(t) {
       y = yy * S;
       x = (n.x + Math.sin(t * 1.6 + n.phase) * n.drift) * S;
     }
+    const drawSize = (n.size * S) * (128 / 76);
     ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
-    ctx.font = `bold ${n.size * S}px serif`;
-    ctx.fillText(n.glyph, x, y);
+    ctx.drawImage(noteSprites[n.glyph], x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
   });
   ctx.restore();
 }
@@ -1548,42 +1696,40 @@ function drawBars(bottomY, t, norms, beatEnergy) {
   ctx.save();
 
   if (style === 'classic') {
+    const defaultGrad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
+    defaultGrad.addColorStop(0, hexToRgba(baseColor, 0.96));
+    defaultGrad.addColorStop(1, hexToRgba(baseColor, 0.58));
     for (let i = 0; i < BAR_COUNT; i++) {
       const h = norms[i] * maxH;
       const x = startX + i * (barW + gap);
       ctx.fillStyle = dualColor
         ? makeSplitGradient(bottomY - h, bottomY, baseColor, bounceColor2, norms[i])
-        : (() => {
-            const g = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
-            g.addColorStop(0, hexToRgba(baseColor, 0.96));
-            g.addColorStop(1, hexToRgba(baseColor, 0.58));
-            return g;
-          })();
+        : defaultGrad;
       ctx.beginPath();
       ctx.roundRect(x, bottomY - h, barW, h, 4 * S);
       ctx.fill();
     }
   } else if (style === 'mirror') {
     const centerY = bottomY - maxH * 0.52;
+    const defaultGrad = ctx.createLinearGradient(0, centerY - maxH * 0.52, 0, centerY + maxH * 0.52);
+    defaultGrad.addColorStop(0, hexToRgba(baseColor, 0.95));
+    defaultGrad.addColorStop(0.5, '#ffffff');
+    defaultGrad.addColorStop(1, hexToRgba(baseColor, 0.95));
     for (let i = 0; i < BAR_COUNT; i++) {
       const halfH = Math.max(4 * S, norms[i] * maxH * 0.5);
       const x = startX + i * (barW + gap);
       ctx.fillStyle = dualColor
         ? makeSplitGradient(centerY - halfH, centerY + halfH, baseColor, bounceColor2, norms[i])
-        : (() => {
-            const g = ctx.createLinearGradient(0, centerY - maxH * 0.52, 0, centerY + maxH * 0.52);
-            g.addColorStop(0, hexToRgba(baseColor, 0.95));
-            g.addColorStop(0.5, '#ffffff');
-            g.addColorStop(1, hexToRgba(baseColor, 0.95));
-            return g;
-          })();
+        : defaultGrad;
       ctx.beginPath();
       ctx.roundRect(x, centerY - halfH, barW, halfH * 2, 4 * S);
       ctx.fill();
     }
   } else if (style === 'neon') {
-    ctx.shadowColor = dualColor ? bounceColor2 : baseColor;
-    ctx.shadowBlur = dualColor ? 0 : 14 * S;
+    const defaultGrad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
+    defaultGrad.addColorStop(0, '#ffffff');
+    defaultGrad.addColorStop(0.28, baseColor);
+    defaultGrad.addColorStop(1, hexToRgba(baseColor, 0.45));
     for (let i = 0; i < BAR_COUNT; i++) {
       const h = norms[i] * maxH;
       if (h > peakCaps[i]) peakCaps[i] = h;
@@ -1592,13 +1738,7 @@ function drawBars(bottomY, t, norms, beatEnergy) {
       const x = startX + i * (barW + gap);
       ctx.fillStyle = dualColor
         ? makeSplitGradient(bottomY - h, bottomY, baseColor, bounceColor2, norms[i])
-        : (() => {
-            const g = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
-            g.addColorStop(0, '#ffffff');
-            g.addColorStop(0.28, baseColor);
-            g.addColorStop(1, hexToRgba(baseColor, 0.45));
-            return g;
-          })();
+        : defaultGrad;
       ctx.beginPath();
       ctx.roundRect(x, bottomY - h, barW, h, 3 * S);
       ctx.fill();
@@ -1636,8 +1776,6 @@ function drawBars(bottomY, t, norms, beatEnergy) {
     ctx.strokeStyle = dualColor
       ? makeSplitGradient(midY - maxH * 0.48, midY + maxH * 0.48, baseColor, bounceColor2, beatEnergy)
       : baseColor;
-    ctx.shadowColor = baseColor;
-    ctx.shadowBlur = dualColor ? 0 : 14 * S;
     ctx.beginPath();
     for (let i = 0; i < BAR_COUNT; i++) {
       const x = startX + (i / (BAR_COUNT - 1)) * totalW;
@@ -1652,7 +1790,6 @@ function drawBars(bottomY, t, norms, beatEnergy) {
     }
     ctx.stroke();
 
-    ctx.shadowBlur = 0;
     ctx.strokeStyle = hexToRgba(baseColor, 0.35);
     ctx.lineWidth = 2 * S;
     ctx.beginPath();
@@ -1695,7 +1832,7 @@ function drawBars(bottomY, t, norms, beatEnergy) {
       ctx.lineTo(x + barW * 0.34, bottomY - h + 6 * S);
       ctx.stroke();
 
-      if (isPlaying && norms[i] > 0.48 && Math.random() < norms[i] * 0.45 && waterDrops.length < 90) {
+      if (isPlaying && norms[i] > 0.48 && Math.random() < norms[i] * 0.45 && waterDrops.length < 70) {
         waterDrops.push({
           x: x + barW / 2,
           y: bottomY - h,
@@ -1727,6 +1864,30 @@ function drawBars(bottomY, t, norms, beatEnergy) {
   ctx.restore();
 }
 
+function getLyricLayout(text) {
+  const key = `${text}|${W}`;
+  if (lyricLayoutCache.key === key) return lyricLayoutCache;
+
+  const maxW = W - 160 * S;
+  const lines = [];
+  let line = '';
+  for (const ch of text) {
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = ch;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+
+  const lineWidths = lines.map(l => ctx.measureText(l).width);
+  const charWidths = lines.map(l => Array.from(l).map(ch => ctx.measureText(ch).width));
+  lyricLayoutCache = { key, lines, lineWidths, charWidths };
+  return lyricLayoutCache;
+}
+
 function drawLyrics(bottomY, currentText, norms, t) {
   if (!currentText) return;
 
@@ -1738,25 +1899,11 @@ function drawLyrics(bottomY, currentText, norms, t) {
   ctx.font = `bold ${68 * S}px "Noto Sans TC", "PingFang TC", sans-serif`;
   ctx.textBaseline = 'middle';
 
-  const maxW = W - 160 * S;
-  const lines = [];
-  let line = '';
-  for (const ch of currentText) {
-    const test = line + ch;
-    if (ctx.measureText(test).width > maxW && line) {
-      lines.push(line);
-      line = ch;
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-
+  const { lines, lineWidths, charWidths } = getLyricLayout(currentText);
   const lineH = 86 * S;
   const blockH = lines.length * lineH;
   const startY = bottomY - blockH;
 
-  ctx.shadowBlur = 0;
   ctx.lineJoin = 'round';
   ctx.lineWidth = 10 * S;
   ctx.strokeStyle = '#000000';
@@ -1768,11 +1915,12 @@ function drawLyrics(bottomY, currentText, norms, t) {
 
     lines.forEach((l, i) => {
       const y = startY + lineH * i + lineH / 2;
-      const lineW = ctx.measureText(l).width;
-      let x = W / 2 - lineW / 2;
+      let x = W / 2 - lineWidths[i] / 2;
+      const chars = Array.from(l);
 
-      for (const ch of l) {
-        const cw = ctx.measureText(ch).width;
+      for (let ci = 0; ci < chars.length; ci++) {
+        const ch = chars[ci];
+        const cw = charWidths[i][ci];
         const specIdx = Math.floor((globalCharIdx / totalChars) * norms.length) % norms.length;
         const specVal = norms[specIdx] || 0.35;
         const wave = (Math.sin(t * 5.2 - globalCharIdx * 0.65) + 1) * 0.5;
@@ -1831,7 +1979,7 @@ function drawFrame(t) {
     if (fadeDur > 0 && remain <= fadeDur && remain >= 0) {
       const progress = 1 - remain / fadeDur;
       syncAndDrawSegment(currSeg, t, 1 - progress, activeVideoIds, activeGains);
-      syncAndDrawSegment(nextSeg, nextSeg.start, progress, activeVideoIds, activeGains);
+      syncAndDrawSegment(nextSeg, t, progress, activeVideoIds, activeGains);
     } else {
       syncAndDrawSegment(currSeg, t, 1, activeVideoIds, activeGains);
     }
@@ -1900,7 +2048,6 @@ function drawFrame(t) {
   const showBarsOpt = document.getElementById('optBars').checked;
 
   if (isHybrid) {
-    // 混合模式：歌詞與音柱共用同一個高度基準線 safeBaseY
     if (currentText) {
       drawLyrics(safeBaseY, currentText, norms, t);
     } else if (showBarsOpt) {
@@ -1940,11 +2087,20 @@ document.getElementById('btnFwd3').addEventListener('click', () => seekTo(curren
 
 function loop(now) {
   if (!isPlaying) return;
+
+  if ((now - lastRenderPerf) < (1000 / 30 - 1)) {
+    rafId = requestAnimationFrame(loop);
+    return;
+  }
+  lastRenderPerf = now;
+
   if (!isSeeking) {
+    currentTime = (now - playStartPerf) / 1000;
     if (audioFileUrl && getBgmVol() > 0 && !audioEl.paused && audioEl.currentTime > 0 && currentTime < audioDuration) {
-      currentTime = audioEl.currentTime;
-    } else {
-      currentTime = (now - playStartPerf) / 1000;
+      if (Math.abs(audioEl.currentTime - currentTime) > 0.15) {
+        currentTime = audioEl.currentTime;
+        playStartPerf = now - currentTime * 1000;
+      }
     }
   }
 
@@ -1971,6 +2127,7 @@ function startPlay() {
   if (isPlaying) return;
   ensureAudioGraph();
   isPlaying = true;
+  lastRenderPerf = 0;
   playStartPerf = performance.now() - currentTime * 1000;
   if (audioFileUrl) {
     audioEl.currentTime = Math.min(currentTime, audioDuration || 0);
@@ -2010,6 +2167,12 @@ function pickRecorderFormat() {
 }
 
 function startRecording() {
+  // 自動退出打點模式防呆
+  if (stampMode) {
+    stampMode = false;
+    updateStampUI();
+  }
+
   parseLyrics();
   const total = getMasterTotal();
   if (total <= 0) {
@@ -2027,7 +2190,7 @@ function startRecording() {
   }
   const chosen = pickRecorderFormat();
   const limitHint = activeRecordLimit ? `｜指定錄製：${activeRecordLimit}s（尾端自動淡出）` : '';
-  document.getElementById('formatHint').textContent = `目前瀏覽器錄製格式：.${chosen.ext}｜畫質：${W}×${H}（${(currentBitrate / 1000000).toFixed(0)} Mbps）${limitHint}`;
+  document.getElementById('formatHint').textContent = `目前瀏覽器錄製格式：.${chosen.ext}｜畫質：${W}×${H}（${(currentBitrate / 1000000).toFixed(1)} Mbps）${limitHint}`;
   recordedChunks = [];
   mediaRecorder = new MediaRecorder(stream, { mimeType: chosen.mime, videoBitsPerSecond: currentBitrate });
   mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
@@ -2085,7 +2248,7 @@ document.getElementById('btnDemo').addEventListener('click', () => {
   document.getElementById('lyricsInput').value =
 `[00:01] 陽光灑落熟悉的窗台
 [00:05] 每一刻都值得被溫柔記住
-[00:09]
+[00:09] [音柱]
 [00:12] 讓故事隨著旋律慢慢展開
 [00:16] 專屬於你的 9:16 直式 MV`;
   parseLyrics();
