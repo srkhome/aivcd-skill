@@ -454,11 +454,11 @@
       <div class="mode-group">
         <button class="btn mode-btn btn-active" id="btnModeMV" type="button">
           <span>🎵 音樂 MV 模式（預設）</span>
-          <small>純背景音樂 100%・原片 0%</small>
+          <small>純背景音樂 100%・原片 0%・開邊框音符音柱</small>
         </button>
         <button class="btn mode-btn" id="btnModeDrama" type="button">
           <span>🎬 漫劇模式</span>
-          <small>純原片音量 100%・背景樂 0%</small>
+          <small>純原片音量 100%・背景樂 0%・關邊框音符音柱</small>
         </button>
       </div>
       <div class="mode-status" id="modeStatus">目前模式：音樂 MV 模式（預設）</div>
@@ -510,8 +510,16 @@
 
       <div class="row" style="margin-top:10px;">
         <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 雙線邊框</label>
-        <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符（32 顆貼邊）</label>
+        <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符（32 顆）</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optBars" checked /> 跳動音量柱</label>
+      </div>
+
+      <div class="row" style="margin-top:8px;">
+        <label class="clip-sec-wrap" style="color:var(--gold-light);">音符模式：</label>
+        <select id="noteStyle" style="flex:1;">
+          <option value="edge">貼邊漂浮（預設）</option>
+          <option value="random">全畫面隨機飄動</option>
+        </select>
       </div>
 
       <div class="row" style="margin-top:8px;">
@@ -611,7 +619,7 @@ let stampMode = false;
 let stampLines = []; // { time: number|null, text: string }
 let stampIdx = 0;
 
-// 32 顆大尺寸發光音符（以 1080x1920 基準座標儲存）
+// 32 顆大尺寸發光音符（同時記錄「貼邊」與「全畫面隨機」兩組基準座標）
 const notes = Array.from({ length: 32 }, (_, i) => {
   const edge = i % 3;
   const baseX = edge === 0
@@ -626,6 +634,10 @@ const notes = Array.from({ length: 32 }, (_, i) => {
     edge,
     x: baseX,
     y: baseY,
+    randX: 60 + Math.random() * (1080 - 120),
+    randY: 60 + Math.random() * (1920 - 120),
+    randSpeed: 32 + Math.random() * 52,
+    randDrift: 26 + Math.random() * 42,
     speed: edge === 2 ? 20 + Math.random() * 28 : 42 + Math.random() * 58,
     size: 46 + Math.random() * 32,
     drift: 8 + Math.random() * 14,
@@ -720,12 +732,20 @@ function updateModeUI() {
 document.getElementById('btnModeMV').addEventListener('click', () => {
   document.getElementById('vidVol').value = 0;
   document.getElementById('bgmVol').value = 100;
+  document.getElementById('optFrame').checked = true;
+  document.getElementById('optNotes').checked = true;
+  document.getElementById('optBars').checked = true;
   updateModeUI();
+  drawFrame(currentTime);
 });
 document.getElementById('btnModeDrama').addEventListener('click', () => {
   document.getElementById('vidVol').value = 100;
   document.getElementById('bgmVol').value = 0;
+  document.getElementById('optFrame').checked = false;
+  document.getElementById('optNotes').checked = false;
+  document.getElementById('optBars').checked = false;
   updateModeUI();
+  drawFrame(currentTime);
 });
 document.getElementById('vidVol').addEventListener('input', updateModeUI);
 document.getElementById('bgmVol').addEventListener('input', updateModeUI);
@@ -958,7 +978,7 @@ document.getElementById('clearCard').addEventListener('click', () => {
   drawFrame(currentTime);
 });
 
-['colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'optFrame', 'optNotes', 'optBars', 'optCrossfade', 'fadeSec', 'barStyle'].forEach(id => {
+['colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'optFrame', 'optNotes', 'optBars', 'optCrossfade', 'fadeSec', 'barStyle', 'noteStyle'].forEach(id => {
   document.getElementById(id).addEventListener('input', () => drawFrame(currentTime));
   document.getElementById(id).addEventListener('change', () => drawFrame(currentTime));
 });
@@ -1183,6 +1203,7 @@ function drawGoldFrame() {
 
 function drawNotes(t) {
   const color = document.getElementById('colorNotes').value;
+  const mode = document.getElementById('noteStyle').value;
   ctx.save();
   ctx.fillStyle = color;
   ctx.shadowColor = color;
@@ -1191,9 +1212,15 @@ function drawNotes(t) {
   ctx.textBaseline = 'middle';
 
   notes.forEach(n => {
-    let x = n.x * S;
-    let y = n.y * S;
-    if (n.edge === 2) {
+    let x, y, alpha = n.alpha;
+    if (mode === 'random') {
+      const span = 1920 + 140;
+      let yy = (n.randY - t * n.randSpeed) % span;
+      if (yy < -70) yy += span;
+      y = yy * S;
+      x = (n.randX + Math.sin(t * 1.15 + n.phase) * n.randDrift) * S;
+      alpha = n.alpha * (0.68 + 0.32 * Math.sin(t * 2.1 + n.phase));
+    } else if (n.edge === 2) {
       x = (((n.x + t * n.speed) % (1080 - 80)) + 40) * S;
       y = (n.y + Math.sin(t * 1.8 + n.phase) * 10) * S;
     } else {
@@ -1203,7 +1230,7 @@ function drawNotes(t) {
       y = yy * S;
       x = (n.x + Math.sin(t * 1.6 + n.phase) * n.drift) * S;
     }
-    ctx.globalAlpha = n.alpha;
+    ctx.globalAlpha = Math.max(0.15, Math.min(1, alpha));
     ctx.font = `bold ${n.size * S}px serif`;
     ctx.fillText(n.glyph, x, y);
   });
