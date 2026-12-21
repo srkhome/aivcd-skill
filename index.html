@@ -33,6 +33,8 @@
     border-bottom: 1px solid var(--panel-border);
     background: rgba(20, 20, 24, 0.9);
     backdrop-filter: blur(12px);
+    flex-wrap: wrap;
+    gap: 10px;
   }
   header h1 {
     font-size: 17px;
@@ -40,7 +42,7 @@
     letter-spacing: 0.5px;
     color: var(--gold-light);
   }
-  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .res-badge {
     font-size: 11px;
     color: var(--gold-light);
@@ -52,14 +54,14 @@
   main {
     flex: 1;
     display: grid;
-    grid-template-columns: 440px 1fr;
+    grid-template-columns: 460px 1fr;
     gap: 20px;
     padding: 20px 24px;
-    max-width: 1440px;
+    max-width: 1480px;
     width: 100%;
     margin: 0 auto;
   }
-  @media (max-width: 960px) {
+  @media (max-width: 980px) {
     main { grid-template-columns: 1fr; }
   }
   .controls {
@@ -84,6 +86,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
   }
   .btn {
     background: #23232a;
@@ -97,6 +100,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    user-select: none;
   }
   .btn:hover { background: #2e2e38; border-color: var(--gold); }
   .btn-gold {
@@ -106,6 +110,12 @@
     font-weight: 600;
   }
   .btn-gold:hover { filter: brightness(1.08); }
+  .btn-active {
+    background: rgba(212, 175, 55, 0.22);
+    border-color: var(--gold);
+    color: var(--gold-light);
+    font-weight: 600;
+  }
   .btn-danger { color: #ff8b85; border-color: rgba(229, 83, 75, 0.35); }
   .btn-danger:hover { background: rgba(229, 83, 75, 0.15); border-color: var(--danger); }
   .btn-sm { padding: 4px 8px; font-size: 11px; }
@@ -115,6 +125,46 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .mode-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-btn {
+    justify-content: center;
+    padding: 8px 10px;
+    flex-direction: column;
+    gap: 2px;
+    text-align: center;
+  }
+  .mode-btn small { font-size: 10px; font-weight: 400; color: var(--muted); }
+  .mode-btn.btn-active small { color: var(--gold-light); opacity: 0.85; }
+  .slider-row {
+    display: grid;
+    grid-template-columns: 92px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .slider-row input[type="range"] {
+    width: 100%;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+  .slider-val {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold-light);
+    font-size: 11px;
+  }
+  .mode-status {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 8px;
   }
   .color-grid {
     display: grid;
@@ -177,7 +227,7 @@
     font-size: 12px;
     font-family: inherit;
   }
-  input[type="number"]:focus, textarea:focus {
+  input[type="number"]:focus, textarea:focus, select:focus {
     outline: none;
     border-color: var(--gold);
   }
@@ -187,7 +237,7 @@
     flex-direction: column;
     gap: 7px;
     margin-top: 10px;
-    max-height: 220px;
+    max-height: 200px;
     overflow-y: auto;
   }
   .clip-item {
@@ -234,9 +284,32 @@
   .summary-warn { color: #f0b72f; }
   textarea {
     width: 100%;
-    height: 110px;
+    height: 118px;
     resize: vertical;
     line-height: 1.5;
+  }
+  .stamp-panel {
+    margin-top: 8px;
+    padding: 10px;
+    background: #0e0e12;
+    border: 1px solid #2c2c36;
+    border-radius: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stamp-preview {
+    font-size: 12px;
+    color: var(--gold-light);
+    background: rgba(212, 175, 55, 0.1);
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    padding: 6px 9px;
+    border-radius: 7px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
   .hint { font-size: 11px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
   .stage-wrap {
@@ -244,11 +317,11 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 14px;
+    gap: 12px;
   }
   .canvas-frame {
     position: relative;
-    height: min(74vh, 720px);
+    height: min(72vh, 700px);
     aspect-ratio: 9 / 16;
     background: #000;
     border-radius: 16px;
@@ -262,20 +335,37 @@
   }
   .transport {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 10px;
     background: var(--panel);
     border: 1px solid var(--panel-border);
-    padding: 10px 16px;
+    padding: 12px 16px;
     border-radius: 12px;
-    flex-wrap: wrap;
+    width: min(100%, 440px);
+  }
+  .seek-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .seek-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--gold);
+    cursor: pointer;
+    height: 6px;
+  }
+  .transport-buttons {
+    display: flex;
+    align-items: center;
     justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .time-readout {
     font-variant-numeric: tabular-nums;
     font-size: 12px;
     color: var(--gold-light);
-    min-width: 96px;
+    min-width: 90px;
     text-align: center;
   }
   .status-dot {
@@ -344,7 +434,7 @@
     <!-- 2. 正片影片片段 -->
     <div class="card">
       <div class="card-title">
-        <span>2. 正片影片片段（強制靜音・自動對應 720p/1080p）</span>
+        <span>2. 正片影片片段（保留原聲・可混音切換）</span>
         <label class="btn btn-sm btn-gold" for="videoInput">+ 新增影片（可多選）</label>
         <input type="file" id="videoInput" accept="video/*" multiple />
       </div>
@@ -358,10 +448,33 @@
       <div class="hint">系統會自動偵測第一段影片解析度：720p 則輸出 720×1280（6 Mbps）；1080p 則輸出 1080×1920（14 Mbps），裝飾與字幕皆等比縮放。</div>
     </div>
 
-    <!-- 3. 音樂與 16:5 圖卡 -->
+    <!-- 3. 模式切換、混音與 16:5 圖卡 -->
     <div class="card">
-      <div class="card-title">3. 獨立音樂軌與 16:5 聯絡資訊圖卡</div>
-      <div class="row" style="margin-bottom:10px;">
+      <div class="card-title">3. 音訊模式、混音與 16:5 圖卡</div>
+      <div class="mode-group">
+        <button class="btn mode-btn btn-active" id="btnModeMV" type="button">
+          <span>🎵 音樂 MV 模式（預設）</span>
+          <small>純背景音樂 100%・原片 0%</small>
+        </button>
+        <button class="btn mode-btn" id="btnModeDrama" type="button">
+          <span>🎬 漫劇模式</span>
+          <small>純原片音量 100%・背景樂 0%</small>
+        </button>
+      </div>
+      <div class="mode-status" id="modeStatus">目前模式：音樂 MV 模式（預設）</div>
+
+      <div class="slider-row">
+        <span>原片音量</span>
+        <input type="range" id="vidVol" min="0" max="100" value="0" />
+        <span class="slider-val" id="vidVolVal">0%</span>
+      </div>
+      <div class="slider-row">
+        <span>背景音樂音量</span>
+        <input type="range" id="bgmVol" min="0" max="100" value="100" />
+        <span class="slider-val" id="bgmVolVal">100%</span>
+      </div>
+
+      <div class="row" style="margin:10px 0;">
         <label class="btn btn-sm" for="audioInput">上傳音樂（mp3 / wav / m4a）</label>
         <input type="file" id="audioInput" accept="audio/*" />
         <span class="cover-name" id="audioName">未上傳音樂</span>
@@ -372,18 +485,56 @@
         <button class="btn btn-sm btn-danger" id="clearCard">清除</button>
         <span class="cover-name" id="cardName">未上傳圖卡</span>
       </div>
-      <div class="hint">16:5 圖卡會固定對齊影片最下方並鋪滿寬度 100%，音量柱與動態歌詞會自動往上避開。</div>
+      <div class="hint">16:5 圖卡會固定對齊影片最下方並鋪滿寬度 100%，音量柱與動態歌詞會自動往上避開。轉場時原片音訊會同步淡入淡出。</div>
     </div>
 
-    <!-- 4. 動態歌詞與裝飾配色 -->
+    <!-- 4. 動態歌詞、打點對詞、轉場與音量柱樣式 -->
     <div class="card">
-      <div class="card-title">4. 同步動態歌詞與裝飾配色</div>
-      <textarea id="lyricsInput" placeholder="每行格式：[開始秒數] 歌詞內容&#10;例如：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;[00:15] 讓故事隨著旋律慢慢展開"></textarea>
-      <div class="row" style="margin-top:8px;">
+      <div class="card-title">4. 動態歌詞、打點對詞與視覺效果</div>
+      <textarea id="lyricsInput" placeholder="直接貼上「無秒數歌詞」或「帶秒數歌詞」皆可：&#10;[00:02] 陽光灑落熟悉的窗台&#10;[00:08] 每一刻都值得被溫柔記住&#10;若無秒數，可使用下方「空白鍵打點對詞」快速對軸。"></textarea>
+
+      <div class="stamp-panel">
+        <div class="row" style="justify-content:space-between;">
+          <button class="btn btn-sm btn-gold" id="btnToggleStamp" type="button">開始空白鍵打點對詞</button>
+          <div class="row" style="gap:4px;">
+            <button class="btn btn-sm" id="btnStampNow" type="button" disabled>打點此句 (Space)</button>
+            <button class="btn btn-sm" id="btnStampUndo" type="button" disabled>重打上一句</button>
+          </div>
+        </div>
+        <div class="stamp-preview" id="stampPreview">
+          <span id="stampLineText">尚未進入打點模式</span>
+          <span id="stampProgress" style="font-size:11px; color:var(--muted);">0 / 0</span>
+        </div>
+        <div class="hint" style="margin:0;">操作：先在上方貼上「無秒數歌詞（一句一行）」，點「開始打點」並播放，唱到該句時按鍵盤 <strong>空白鍵</strong> 即可自動填入秒數。</div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
         <label class="clip-sec-wrap"><input type="checkbox" id="optFrame" checked /> 雙線邊框</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optNotes" checked /> 漂浮音符（32 顆貼邊）</label>
         <label class="clip-sec-wrap"><input type="checkbox" id="optBars" checked /> 跳動音量柱</label>
       </div>
+
+      <div class="row" style="margin-top:8px;">
+        <label class="clip-sec-wrap" style="color:var(--gold-light);">音量柱樣式：</label>
+        <select id="barStyle" style="flex:1;">
+          <option value="classic">經典單向長條（預設）</option>
+          <option value="mirror">中央鏡像對稱</option>
+          <option value="neon">漸層霓虹＋頂點掉落帽</option>
+          <option value="led">LED 分格方塊</option>
+          <option value="wave">流線波形曲線（Wave）</option>
+          <option value="fountain">水柱噴泉模式</option>
+        </select>
+      </div>
+
+      <div class="row" style="margin-top:8px;">
+        <label class="clip-sec-wrap"><input type="checkbox" id="optCrossfade" checked /> 淡入淡出轉場（Crossfade）</label>
+        <div class="clip-sec-wrap">
+          <span>秒數</span>
+          <input type="number" id="fadeSec" value="0.5" min="0.1" max="2.0" step="0.1" />
+          <span>秒</span>
+        </div>
+      </div>
+
       <div class="color-grid">
         <label class="color-item"><span>邊框顏色</span><input type="color" id="colorFrame" value="#d4af37" /></label>
         <label class="color-item"><span>音符顏色</span><input type="color" id="colorNotes" value="#f3e09c" /></label>
@@ -399,10 +550,17 @@
       <canvas id="stage" width="1080" height="1920"></canvas>
     </div>
     <div class="transport">
-      <button class="btn btn-gold" id="btnPlay">播放預覽</button>
-      <button class="btn" id="btnStop">停止歸零</button>
-      <div class="time-readout" id="timeReadout">00:00 / 00:00</div>
-      <span class="hint" id="segReadout" style="margin:0;">待機中</span>
+      <div class="seek-row">
+        <input type="range" id="seekBar" min="0" max="0" step="0.05" value="0" />
+        <div class="time-readout" id="timeReadout">00:00 / 00:00</div>
+      </div>
+      <div class="transport-buttons">
+        <button class="btn btn-sm" id="btnBack3" type="button">⏪ -3秒</button>
+        <button class="btn btn-gold" id="btnPlay" type="button">播放預覽</button>
+        <button class="btn btn-sm" id="btnFwd3" type="button">+3秒 ⏩</button>
+        <button class="btn btn-sm" id="btnStop" type="button">停止歸零</button>
+        <span class="hint" id="segReadout" style="margin:0 0 0 4px;">待機中</span>
+      </div>
     </div>
   </section>
 </main>
@@ -411,9 +569,8 @@
 const canvas = document.getElementById('stage');
 const ctx = canvas.getContext('2d');
 
-// 預設以 1080x1920 為基準座標系，上傳影片後會自動切換為 720x1280 或 1080x1920
 let W = 1080, H = 1920;
-let S = 1; // 等比縮放係數 (1080p = 1, 720p = 720/1080)
+let S = 1;
 let currentBitrate = 14000000;
 
 let coverImg = null;
@@ -422,7 +579,13 @@ let cardImg = null;
 let audioFileUrl = null;
 let audioEl = new Audio();
 audioEl.crossOrigin = 'anonymous';
-let audioCtx = null, analyser = null, freqData = null, mediaDest = null, audioSourceNode = null;
+
+let audioCtx = null;
+let analyser = null;
+let freqData = null;
+let mediaDest = null;
+let audioSourceNode = null;
+let bgmGainNode = null;
 let audioDuration = 0;
 
 let clips = [];
@@ -430,17 +593,27 @@ let lyrics = [];
 let demoMode = false;
 let isPlaying = false;
 let isRecording = false;
+let isSeeking = false;
 let mediaRecorder = null;
 let recordedChunks = [];
 
 let rafId = null;
 let playStartPerf = 0;
 let currentTime = 0;
-let activeVideoId = null;
 
-// 32 顆大尺寸發光音符（以 1080x1920 基準座標儲存，繪製時自動乘以縮放係數 S）
+// 音柱視覺效果狀態（掉落帽 & 水花粒子）
+const BAR_COUNT = 28;
+const peakCaps = new Array(BAR_COUNT).fill(0);
+const waterDrops = [];
+
+// 空白鍵打點對詞狀態
+let stampMode = false;
+let stampLines = []; // { time: number|null, text: string }
+let stampIdx = 0;
+
+// 32 顆大尺寸發光音符（以 1080x1920 基準座標儲存）
 const notes = Array.from({ length: 32 }, (_, i) => {
-  const edge = i % 3; // 0: 左邊界, 1: 右邊界, 2: 上邊界
+  const edge = i % 3;
   const baseX = edge === 0
     ? 12 + Math.random() * 48
     : edge === 1
@@ -479,7 +652,7 @@ function autoMatchResolutionFromClips() {
   if (!firstReady) return;
   const vw = firstReady.videoEl.videoWidth;
   const vh = firstReady.videoEl.videoHeight;
-  const minSide = Math.min(vw, vh); // 直式 9:16 以短邊判斷（720 或 1080）
+  const minSide = Math.min(vw, vh);
   if (minSide <= 760) {
     setCanvasResolution(720, 1280, '720p 自動匹配');
   } else {
@@ -502,6 +675,95 @@ function fmtTime(sec) {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function fmtStamp(sec) {
+  sec = Math.max(0, sec || 0);
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  const whole = Math.floor(s);
+  const tenth = Math.floor((s - whole) * 10);
+  return `${String(m).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${tenth}`;
+}
+
+function getVidVol() { return (parseFloat(document.getElementById('vidVol').value) || 0) / 100; }
+function getBgmVol() { return (parseFloat(document.getElementById('bgmVol').value) || 0) / 100; }
+
+function updateModeUI() {
+  const vv = parseInt(document.getElementById('vidVol').value, 10);
+  const bv = parseInt(document.getElementById('bgmVol').value, 10);
+  document.getElementById('vidVolVal').textContent = `${vv}%`;
+  document.getElementById('bgmVolVal').textContent = `${bv}%`;
+
+  const btnMV = document.getElementById('btnModeMV');
+  const btnDrama = document.getElementById('btnModeDrama');
+  const statusEl = document.getElementById('modeStatus');
+
+  btnMV.classList.remove('btn-active');
+  btnDrama.classList.remove('btn-active');
+
+  if (vv === 0 && bv === 100) {
+    btnMV.classList.add('btn-active');
+    statusEl.textContent = '目前模式：音樂 MV 模式（純背景音樂）';
+  } else if (vv === 100 && bv === 0) {
+    btnDrama.classList.add('btn-active');
+    statusEl.textContent = '目前模式：漫劇模式（純原片音量）';
+  } else {
+    statusEl.textContent = `目前模式：自訂混音（原片 ${vv}% / 背景樂 ${bv}%）`;
+  }
+
+  if (bgmGainNode && audioCtx) {
+    bgmGainNode.gain.setTargetAtTime(getBgmVol(), audioCtx.currentTime, 0.02);
+  }
+}
+
+document.getElementById('btnModeMV').addEventListener('click', () => {
+  document.getElementById('vidVol').value = 0;
+  document.getElementById('bgmVol').value = 100;
+  updateModeUI();
+});
+document.getElementById('btnModeDrama').addEventListener('click', () => {
+  document.getElementById('vidVol').value = 100;
+  document.getElementById('bgmVol').value = 0;
+  updateModeUI();
+});
+document.getElementById('vidVol').addEventListener('input', updateModeUI);
+document.getElementById('bgmVol').addEventListener('input', updateModeUI);
+
+function ensureAudioGraph() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.78;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    mediaDest = audioCtx.createMediaStreamDestination();
+    analyser.connect(audioCtx.destination);
+    analyser.connect(mediaDest);
+  }
+  if (!audioSourceNode) {
+    audioSourceNode = audioCtx.createMediaElementSource(audioEl);
+    bgmGainNode = audioCtx.createGain();
+    bgmGainNode.gain.value = getBgmVol();
+    audioSourceNode.connect(bgmGainNode);
+    bgmGainNode.connect(analyser);
+  }
+  clips.forEach(c => ensureClipAudioNode(c));
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function ensureClipAudioNode(clip) {
+  if (!audioCtx || clip.audioNode) return;
+  try {
+    clip.videoEl.muted = false;
+    clip.audioNode = audioCtx.createMediaElementSource(clip.videoEl);
+    clip.gainNode = audioCtx.createGain();
+    clip.gainNode.gain.value = 0;
+    clip.audioNode.connect(clip.gainNode);
+    clip.gainNode.connect(analyser);
+  } catch (err) {
+    // 已連接過的節點不重複建立
+  }
 }
 
 function getCoverSec() {
@@ -534,6 +796,24 @@ function buildTimeline() {
   return { segs, total: t };
 }
 
+function getMasterTotal() {
+  const { total } = buildTimeline();
+  if (audioDuration > 0 && getBgmVol() > 0) return Math.max(audioDuration, total);
+  if (audioDuration > 0 && total === 0) return audioDuration;
+  if (total > 0) return total;
+  return demoMode ? 20 : 0;
+}
+
+function updateSeekUI() {
+  const total = getMasterTotal();
+  const seekBar = document.getElementById('seekBar');
+  seekBar.max = total > 0 ? total.toFixed(2) : 0;
+  if (!isSeeking) {
+    seekBar.value = Math.min(currentTime, total);
+  }
+  document.getElementById('timeReadout').textContent = `${fmtTime(currentTime)} / ${fmtTime(total)}`;
+}
+
 function updateSummary() {
   const { total } = buildTimeline();
   document.getElementById('totalPlanned').textContent = `${total.toFixed(1)} 秒`;
@@ -554,6 +834,7 @@ function updateSummary() {
     diffEl.textContent = '尚未載入音樂';
     diffEl.className = 'hint';
   }
+  updateSeekUI();
 }
 
 function renderClipList() {
@@ -677,7 +958,7 @@ document.getElementById('clearCard').addEventListener('click', () => {
   drawFrame(currentTime);
 });
 
-['colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'optFrame', 'optNotes', 'optBars'].forEach(id => {
+['colorFrame', 'colorNotes', 'colorBars', 'colorLyrics', 'optFrame', 'optNotes', 'optBars', 'optCrossfade', 'fadeSec', 'barStyle'].forEach(id => {
   document.getElementById(id).addEventListener('input', () => drawFrame(currentTime));
   document.getElementById(id).addEventListener('change', () => drawFrame(currentTime));
 });
@@ -689,7 +970,7 @@ document.getElementById('videoInput').addEventListener('change', e => {
     const url = URL.createObjectURL(file);
     const v = document.createElement('video');
     v.src = url;
-    v.muted = true;
+    v.muted = false;
     v.playsInline = true;
     v.preload = 'auto';
     const clip = {
@@ -697,6 +978,8 @@ document.getElementById('videoInput').addEventListener('change', e => {
       name: file.name,
       url,
       videoEl: v,
+      audioNode: null,
+      gainNode: null,
       duration: 0,
       customSec: ''
     };
@@ -706,6 +989,7 @@ document.getElementById('videoInput').addEventListener('change', e => {
       renderClipList();
     });
     clips.push(clip);
+    if (audioCtx) ensureClipAudioNode(clip);
   });
   renderClipList();
   e.target.value = '';
@@ -722,24 +1006,8 @@ document.getElementById('audioInput').addEventListener('change', e => {
   audioEl.onloadedmetadata = () => {
     audioDuration = audioEl.duration;
     updateSummary();
-    document.getElementById('timeReadout').textContent = `00:00 / ${fmtTime(getMasterTotal())}`;
   };
 });
-
-function ensureAudioGraph() {
-  if (!audioCtx) {
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128;
-    freqData = new Uint8Array(analyser.frequencyBinCount);
-    audioSourceNode = audioCtx.createMediaElementSource(audioEl);
-    mediaDest = audioCtx.createMediaStreamDestination();
-    audioSourceNode.connect(analyser);
-    analyser.connect(audioCtx.destination);
-    analyser.connect(mediaDest);
-  }
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-}
 
 function parseLyrics() {
   const raw = document.getElementById('lyricsInput').value.split('\n');
@@ -762,8 +1030,105 @@ function parseLyrics() {
 }
 document.getElementById('lyricsInput').addEventListener('input', parseLyrics);
 
-function drawCover(source, sw, sh) {
-  if (!sw || !sh) return;
+// === 空白鍵一鍵打點對詞 ===
+function stripTimestamp(line) {
+  return line.replace(/^\[\d{1,2}:\d{2}(?:\.\d+)?\]\s*/, '').replace(/^\[\d+(?:\.\d+)?\]\s*/, '').trim();
+}
+
+function updateStampUI() {
+  const btnToggle = document.getElementById('btnToggleStamp');
+  const btnNow = document.getElementById('btnStampNow');
+  const btnUndo = document.getElementById('btnStampUndo');
+  const textEl = document.getElementById('stampLineText');
+  const progEl = document.getElementById('stampProgress');
+
+  if (!stampMode) {
+    btnToggle.textContent = '開始空白鍵打點對詞';
+    btnToggle.classList.remove('btn-active');
+    btnNow.disabled = true;
+    btnUndo.disabled = true;
+    textEl.textContent = '尚未進入打點模式';
+    progEl.textContent = '0 / 0';
+    return;
+  }
+
+  btnToggle.textContent = '結束打點模式';
+  btnToggle.classList.add('btn-active');
+  btnUndo.disabled = stampIdx <= 0;
+  progEl.textContent = `${stampIdx} / ${stampLines.length}`;
+
+  if (stampIdx >= stampLines.length) {
+    btnNow.disabled = true;
+    textEl.textContent = '全部歌詞打點完成！可點「結束打點模式」';
+  } else {
+    btnNow.disabled = false;
+    textEl.textContent = `下一句：${stampLines[stampIdx].text}`;
+  }
+}
+
+function syncStampToTextarea() {
+  const out = stampLines.map(item =>
+    item.time !== null ? `[${fmtStamp(item.time)}] ${item.text}` : item.text
+  );
+  document.getElementById('lyricsInput').value = out.join('\n');
+  parseLyrics();
+  drawFrame(currentTime);
+}
+
+function stampNextLine() {
+  if (!stampMode || stampIdx >= stampLines.length) return;
+  stampLines[stampIdx].time = currentTime;
+  stampIdx++;
+  syncStampToTextarea();
+  updateStampUI();
+}
+
+function undoLastStamp() {
+  if (!stampMode || stampIdx <= 0) return;
+  stampIdx--;
+  stampLines[stampIdx].time = null;
+  syncStampToTextarea();
+  updateStampUI();
+}
+
+document.getElementById('btnToggleStamp').addEventListener('click', () => {
+  if (stampMode) {
+    stampMode = false;
+    updateStampUI();
+    return;
+  }
+  const lines = document.getElementById('lyricsInput').value
+    .split('\n')
+    .map(stripTimestamp)
+    .filter(Boolean);
+  if (lines.length === 0) {
+    alert('請先在歌詞框貼上至少一行歌詞（不需秒數），再開始打點對詞。');
+    return;
+  }
+  stampLines = lines.map(text => ({ time: null, text }));
+  stampIdx = 0;
+  stampMode = true;
+  updateStampUI();
+});
+
+document.getElementById('btnStampNow').addEventListener('click', stampNextLine);
+document.getElementById('btnStampUndo').addEventListener('click', undoLastStamp);
+
+window.addEventListener('keydown', (e) => {
+  if (!stampMode) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    stampNextLine();
+  }
+});
+
+// === 畫布繪製與音訊同步 ===
+function drawCover(source, sw, sh, alpha = 1) {
+  if (!sw || !sh || alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   const targetRatio = W / H;
@@ -779,6 +1144,29 @@ function drawCover(source, sw, sh) {
     dy = (H - dh) / 2;
   }
   ctx.drawImage(source, dx, dy, dw, dh);
+  ctx.restore();
+}
+
+function syncAndDrawSegment(seg, t, alpha, activeVideoIds, activeGains) {
+  if (!seg || alpha <= 0) return;
+  if (seg.type === 'cover' || seg.type === 'back') {
+    drawCover(seg.img, seg.img.naturalWidth, seg.img.naturalHeight, alpha);
+  } else if (seg.type === 'video') {
+    const c = seg.clip;
+    const v = c.videoEl;
+    activeVideoIds.add(c.id);
+    activeGains.set(c.id, alpha * getVidVol());
+    const targetTime = Math.max(0, t - seg.start);
+    if (Math.abs(v.currentTime - targetTime) > 0.35 || (!isPlaying && Math.abs(v.currentTime - targetTime) > 0.05)) {
+      v.currentTime = Math.min(targetTime, v.duration || targetTime);
+    }
+    if (isPlaying && v.paused) {
+      v.play().catch(() => {});
+    }
+    if (v.readyState >= 2) {
+      drawCover(v, v.videoWidth, v.videoHeight, alpha);
+    }
+  }
 }
 
 function drawGoldFrame() {
@@ -822,39 +1210,195 @@ function drawNotes(t) {
   ctx.restore();
 }
 
+function getSpectrumValues(t) {
+  const hasLiveAudio = analyser && isPlaying && ((audioFileUrl && getBgmVol() > 0) || (clips.length > 0 && getVidVol() > 0));
+  const out = new Array(BAR_COUNT);
+  if (hasLiveAudio) {
+    analyser.getByteFrequencyData(freqData);
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const idx = Math.floor((i / BAR_COUNT) * (freqData.length * 0.78));
+      out[i] = Math.max(0.06, freqData[idx] / 255);
+    }
+  } else {
+    for (let i = 0; i < BAR_COUNT; i++) {
+      out[i] = 0.16 + Math.abs(Math.sin(t * 3.8 + i * 0.45)) * 0.56;
+    }
+  }
+  return out;
+}
+
 function drawBars(bottomY, t) {
   const color = document.getElementById('colorBars').value;
-  const count = 28;
+  const style = document.getElementById('barStyle').value;
   const gap = 8 * S;
   const totalW = W - 180 * S;
-  const barW = (totalW - gap * (count - 1)) / count;
+  const barW = (totalW - gap * (BAR_COUNT - 1)) / BAR_COUNT;
   const startX = (W - totalW) / 2;
-  const maxH = 92 * S;
-
-  let vals = null;
-  if (analyser && audioFileUrl && isPlaying) {
-    analyser.getByteFrequencyData(freqData);
-    vals = freqData;
-  }
+  const maxH = 98 * S;
+  const norms = getSpectrumValues(t);
 
   ctx.save();
-  const grad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
-  grad.addColorStop(0, hexToRgba(color, 0.95));
-  grad.addColorStop(1, hexToRgba(color, 0.65));
-  ctx.fillStyle = grad;
 
-  for (let i = 0; i < count; i++) {
-    let norm = 0.18 + Math.abs(Math.sin(t * 3.8 + i * 0.45)) * 0.55;
-    if (vals) {
-      const idx = Math.floor((i / count) * (vals.length * 0.75));
-      norm = Math.max(0.08, vals[idx] / 255);
+  if (style === 'classic') {
+    const grad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
+    grad.addColorStop(0, hexToRgba(color, 0.96));
+    grad.addColorStop(1, hexToRgba(color, 0.58));
+    ctx.fillStyle = grad;
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const h = norms[i] * maxH;
+      const x = startX + i * (barW + gap);
+      ctx.beginPath();
+      ctx.roundRect(x, bottomY - h, barW, h, 4 * S);
+      ctx.fill();
     }
-    const h = norm * maxH;
-    const x = startX + i * (barW + gap);
+  } else if (style === 'mirror') {
+    const centerY = bottomY - maxH * 0.52;
+    const grad = ctx.createLinearGradient(0, centerY - maxH * 0.52, 0, centerY + maxH * 0.52);
+    grad.addColorStop(0, hexToRgba(color, 0.95));
+    grad.addColorStop(0.5, '#ffffff');
+    grad.addColorStop(1, hexToRgba(color, 0.95));
+    ctx.fillStyle = grad;
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const halfH = Math.max(4 * S, norms[i] * maxH * 0.5);
+      const x = startX + i * (barW + gap);
+      ctx.beginPath();
+      ctx.roundRect(x, centerY - halfH, barW, halfH * 2, 4 * S);
+      ctx.fill();
+    }
+  } else if (style === 'neon') {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 14 * S;
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const h = norms[i] * maxH;
+      if (h > peakCaps[i]) peakCaps[i] = h;
+      else peakCaps[i] = Math.max(0, peakCaps[i] - 2.4 * S);
+
+      const x = startX + i * (barW + gap);
+      const grad = ctx.createLinearGradient(0, bottomY - maxH, 0, bottomY);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.28, hexToRgba(color, 0.98));
+      grad.addColorStop(1, hexToRgba(color, 0.45));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(x, bottomY - h, barW, h, 3 * S);
+      ctx.fill();
+
+      // 頂點掉落帽
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(x, bottomY - peakCaps[i] - 7 * S, barW, 5 * S, 2 * S);
+      ctx.fill();
+    }
+  } else if (style === 'led') {
+    const segH = 8 * S;
+    const segGap = 4 * S;
+    const maxSegs = Math.floor(maxH / (segH + segGap));
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const segs = Math.max(1, Math.round(norms[i] * maxSegs));
+      const x = startX + i * (barW + gap);
+      for (let j = 0; j < segs; j++) {
+        const y = bottomY - (j + 1) * (segH + segGap) + segGap;
+        const ratio = j / maxSegs;
+        ctx.fillStyle = ratio > 0.78 ? '#ff6b6b' : ratio > 0.5 ? '#ffffff' : hexToRgba(color, 0.92);
+        ctx.beginPath();
+        ctx.roundRect(x, y, barW, segH, 2 * S);
+        ctx.fill();
+      }
+    }
+  } else if (style === 'wave') {
+    const midY = bottomY - maxH * 0.42;
+    ctx.lineWidth = 5 * S;
+    ctx.strokeStyle = hexToRgba(color, 0.95);
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12 * S;
     ctx.beginPath();
-    ctx.roundRect(x, bottomY - h, barW, h, 4 * S);
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const x = startX + (i / (BAR_COUNT - 1)) * totalW;
+      const amp = norms[i] * maxH * 0.48 * (i % 2 === 0 ? 1 : -1);
+      const y = midY + amp * Math.sin(t * 2.6 + i * 0.25);
+      if (i === 0) ctx.moveTo(x, y);
+      else {
+        const prevX = startX + ((i - 1) / (BAR_COUNT - 1)) * totalW;
+        const cx = (prevX + x) / 2;
+        ctx.quadraticCurveTo(cx, y, x, y);
+      }
+    }
+    ctx.stroke();
+
+    // 柔和倒影底線
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = hexToRgba(color, 0.35);
+    ctx.lineWidth = 2 * S;
+    ctx.beginPath();
+    ctx.moveTo(startX, midY);
+    ctx.lineTo(startX + totalW, midY);
+    ctx.stroke();
+  } else if (style === 'fountain') {
+    // 底部水波反光底座
+    const poolGrad = ctx.createLinearGradient(startX, bottomY - 6 * S, startX, bottomY + 12 * S);
+    poolGrad.addColorStop(0, hexToRgba(color, 0.45));
+    poolGrad.addColorStop(1, hexToRgba(color, 0));
+    ctx.fillStyle = poolGrad;
+    ctx.beginPath();
+    ctx.ellipse(W / 2, bottomY + 2 * S, totalW * 0.54, 10 * S, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // 半透明晶瑩水柱
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const h = Math.max(8 * S, norms[i] * maxH);
+      const x = startX + i * (barW + gap);
+      const colGrad = ctx.createLinearGradient(x, bottomY - h, x + barW, bottomY);
+      colGrad.addColorStop(0, 'rgba(255,255,255,0.92)');
+      colGrad.addColorStop(0.28, hexToRgba(color, 0.78));
+      colGrad.addColorStop(1, hexToRgba(color, 0.22));
+      ctx.fillStyle = colGrad;
+      ctx.beginPath();
+      ctx.moveTo(x, bottomY);
+      ctx.lineTo(x + barW * 0.14, bottomY - h + barW * 0.4);
+      ctx.quadraticCurveTo(x + barW / 2, bottomY - h - barW * 0.55, x + barW * 0.86, bottomY - h + barW * 0.4);
+      ctx.lineTo(x + barW, bottomY);
+      ctx.closePath();
+      ctx.fill();
+
+      // 高光邊線
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.5 * S;
+      ctx.beginPath();
+      ctx.moveTo(x + barW * 0.28, bottomY - 4 * S);
+      ctx.lineTo(x + barW * 0.34, bottomY - h + 6 * S);
+      ctx.stroke();
+
+      // 噴濺水花粒子
+      if (isPlaying && norms[i] > 0.48 && Math.random() < norms[i] * 0.45 && waterDrops.length < 90) {
+        waterDrops.push({
+          x: x + barW / 2,
+          y: bottomY - h,
+          vx: (Math.random() - 0.5) * 4.2 * S,
+          vy: -(2.2 + Math.random() * 4.4) * S,
+          r: (2.2 + Math.random() * 3.4) * S,
+          life: 1
+        });
+      }
+    }
+
+    // 更新與繪製水珠
+    for (let i = waterDrops.length - 1; i >= 0; i--) {
+      const p = waterDrops[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.28 * S;
+      p.life -= 0.032;
+      if (p.life <= 0 || p.y > bottomY + 6 * S) {
+        waterDrops.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = `rgba(255,255,255,${p.life * 0.88})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+
   ctx.restore();
 }
 
@@ -891,7 +1435,6 @@ function drawLyrics(bottomY, t) {
   const blockH = lines.length * lineH;
   const startY = bottomY - blockH;
 
-  // 只保留銳利黑色實心粗描邊（等比縮放，無底條、無陰影暈開）
   ctx.shadowBlur = 0;
   ctx.lineJoin = 'round';
   ctx.lineWidth = 10 * S;
@@ -912,35 +1455,47 @@ function drawFrame(t) {
   ctx.fillRect(0, 0, W, H);
 
   const { segs } = buildTimeline();
-  let activeSeg = null;
-  for (const s of segs) {
-    if (t >= s.start && t < s.end) { activeSeg = s; break; }
+  const useCrossfade = document.getElementById('optCrossfade').checked;
+  const reqFade = Math.max(0.1, parseFloat(document.getElementById('fadeSec').value) || 0.5);
+  const activeVideoIds = new Set();
+  const activeGains = new Map();
+
+  let activeIdx = -1;
+  for (let i = 0; i < segs.length; i++) {
+    if (t >= segs[i].start && t < segs[i].end) { activeIdx = i; break; }
   }
-  if (!activeSeg && segs.length > 0 && t >= segs[segs.length - 1].end) {
-    activeSeg = segs[segs.length - 1];
+  if (activeIdx === -1 && segs.length > 0 && t >= segs[segs.length - 1].end) {
+    activeIdx = segs.length - 1;
   }
 
-  if (activeSeg) {
-    document.getElementById('segReadout').textContent = activeSeg.label;
-    if (activeSeg.type === 'cover' || activeSeg.type === 'back') {
-      drawCover(activeSeg.img, activeSeg.img.naturalWidth, activeSeg.img.naturalHeight);
-      if (activeVideoId !== null) {
-        clips.forEach(c => c.videoEl.pause());
-        activeVideoId = null;
-      }
-    } else if (activeSeg.type === 'video') {
-      const c = activeSeg.clip;
-      const v = c.videoEl;
-      if (activeVideoId !== c.id) {
-        clips.forEach(other => { if (other.id !== c.id) other.videoEl.pause(); });
-        v.currentTime = Math.max(0, t - activeSeg.start);
-        if (isPlaying) v.play().catch(() => {});
-        activeVideoId = c.id;
-      } else if (isPlaying && v.paused) {
-        v.play().catch(() => {});
-      }
-      if (v.readyState >= 2) drawCover(v, v.videoWidth, v.videoHeight);
+  if (activeIdx !== -1) {
+    const currSeg = segs[activeIdx];
+    const nextSeg = activeIdx + 1 < segs.length ? segs[activeIdx + 1] : null;
+    document.getElementById('segReadout').textContent = currSeg.label;
+
+    const fadeDur = useCrossfade && nextSeg
+      ? Math.min(reqFade, currSeg.dur * 0.5, nextSeg.dur * 0.5)
+      : 0;
+    const remain = currSeg.end - t;
+
+    if (fadeDur > 0 && remain <= fadeDur && remain >= 0) {
+      const progress = 1 - remain / fadeDur;
+      syncAndDrawSegment(currSeg, t, 1 - progress, activeVideoIds, activeGains);
+      syncAndDrawSegment(nextSeg, nextSeg.start, progress, activeVideoIds, activeGains);
+    } else {
+      syncAndDrawSegment(currSeg, t, 1, activeVideoIds, activeGains);
     }
+
+    clips.forEach(c => {
+      const isAct = activeVideoIds.has(c.id);
+      if (!isAct && !c.videoEl.paused) {
+        c.videoEl.pause();
+      }
+      if (c.gainNode && audioCtx) {
+        const targetGain = isAct ? (activeGains.get(c.id) || 0) : 0;
+        c.gainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.02);
+      }
+    });
   } else if (demoMode) {
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, `hsl(${(t * 18) % 360}, 32%, 14%)`);
@@ -988,23 +1543,44 @@ function drawFrame(t) {
   drawLyrics(safeBaseY - 120 * S, t);
 }
 
-function getMasterTotal() {
-  const { total } = buildTimeline();
-  if (audioDuration > 0) return Math.max(audioDuration, total);
-  if (total > 0) return total;
-  return demoMode ? 20 : 0;
+function seekTo(sec) {
+  const total = getMasterTotal();
+  currentTime = Math.max(0, Math.min(total, sec));
+  playStartPerf = performance.now() - currentTime * 1000;
+  if (audioFileUrl && audioDuration > 0) {
+    audioEl.currentTime = Math.min(currentTime, audioDuration);
+  }
+  updateSeekUI();
+  drawFrame(currentTime);
 }
+
+const seekBarEl = document.getElementById('seekBar');
+seekBarEl.addEventListener('pointerdown', () => { isSeeking = true; });
+seekBarEl.addEventListener('input', (e) => {
+  isSeeking = true;
+  seekTo(parseFloat(e.target.value) || 0);
+});
+seekBarEl.addEventListener('change', (e) => {
+  seekTo(parseFloat(e.target.value) || 0);
+  isSeeking = false;
+});
+seekBarEl.addEventListener('pointerup', () => { isSeeking = false; });
+
+document.getElementById('btnBack3').addEventListener('click', () => seekTo(currentTime - 3));
+document.getElementById('btnFwd3').addEventListener('click', () => seekTo(currentTime + 3));
 
 function loop(now) {
   if (!isPlaying) return;
-  if (audioFileUrl && !audioEl.paused && audioEl.currentTime > 0 && currentTime < audioDuration) {
-    currentTime = audioEl.currentTime;
-  } else {
-    currentTime = (now - playStartPerf) / 1000;
+  if (!isSeeking) {
+    if (audioFileUrl && getBgmVol() > 0 && !audioEl.paused && audioEl.currentTime > 0 && currentTime < audioDuration) {
+      currentTime = audioEl.currentTime;
+    } else {
+      currentTime = (now - playStartPerf) / 1000;
+    }
   }
 
   const total = getMasterTotal();
-  document.getElementById('timeReadout').textContent = `${fmtTime(currentTime)} / ${fmtTime(total)}`;
+  updateSeekUI();
   drawFrame(currentTime);
 
   if (total > 0 && currentTime >= total) {
@@ -1023,11 +1599,10 @@ function startPlay() {
     return;
   }
   if (isPlaying) return;
+  ensureAudioGraph();
   isPlaying = true;
-  activeVideoId = null;
   playStartPerf = performance.now() - currentTime * 1000;
   if (audioFileUrl) {
-    ensureAudioGraph();
     audioEl.currentTime = Math.min(currentTime, audioDuration || 0);
     audioEl.play().catch(() => {});
   }
@@ -1040,11 +1615,14 @@ function stopAll() {
   cancelAnimationFrame(rafId);
   audioEl.pause();
   audioEl.currentTime = 0;
-  clips.forEach(c => { c.videoEl.pause(); c.videoEl.currentTime = 0; });
-  activeVideoId = null;
+  clips.forEach(c => {
+    c.videoEl.pause();
+    c.videoEl.currentTime = 0;
+    if (c.gainNode && audioCtx) c.gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01);
+  });
   currentTime = 0;
   document.getElementById('btnPlay').textContent = '播放預覽';
-  document.getElementById('timeReadout').textContent = `00:00 / ${fmtTime(getMasterTotal())}`;
+  updateSeekUI();
   drawFrame(0);
 }
 
@@ -1069,9 +1647,9 @@ function startRecording() {
     return;
   }
   stopAll();
+  ensureAudioGraph();
   const stream = canvas.captureStream(30);
-  if (audioFileUrl) {
-    ensureAudioGraph();
+  if (mediaDest && mediaDest.stream.getAudioTracks().length > 0) {
     mediaDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
   }
   const chosen = pickRecorderFormat();
@@ -1135,9 +1713,12 @@ document.getElementById('btnDemo').addEventListener('click', () => {
 [00:10] 讓故事隨著旋律慢慢展開
 [00:15] 專屬於你的 9:16 直式 MV`;
   parseLyrics();
+  updateSeekUI();
   startPlay();
 });
 
+updateModeUI();
+updateSeekUI();
 drawFrame(0);
 </script>
 </body>
